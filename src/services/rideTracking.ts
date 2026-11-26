@@ -1,3 +1,4 @@
+import { sharingLocationActive, consumeSharingLocations } from './locationConsumers';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import type { DraftRoute } from '@/types';
@@ -33,10 +34,16 @@ export function subscribeToRide(listener: (ride: ActiveRide | null) => void) {
   return () => { listeners.delete(listener); };
 }
 
+type CarRecordingService = { startRecordingService?(): Promise<void>; stopRecordingService?(): Promise<void> };
+let carRecording: CarRecordingService | undefined;
+
 async function stopNativeTracking() {
+  if (sharingLocationActive()) return;
   if (await Location.hasStartedLocationUpdatesAsync(RIDE_LOCATION_TASK)) {
     await Location.stopLocationUpdatesAsync(RIDE_LOCATION_TASK);
   }
+  await carRecording?.stopRecordingService?.();
+  carRecording = undefined;
 }
 
 async function persistPauseAndStop(ride: ActiveRide) {
@@ -57,6 +64,9 @@ export async function ensureBackgroundLocation(explainPermission: () => Promise<
   }
   const foreground = await Location.requestForegroundPermissionsAsync();
   if (!foreground.granted) throw new Error('Allow location access to record a ride.');
+  if (foreground.android && foreground.android.accuracy !== 'fine') {
+    throw new Error('Enable Use precise location for Bendbound in Settings before recording a ride. Approximate location cannot record your track accurately.');
+  }
   if ((await Location.getBackgroundPermissionsAsync()).granted) return;
   if (!await explainPermission()) throw new Error('Background location is needed to keep recording with the screen locked.');
   const background = await Location.requestBackgroundPermissionsAsync();
@@ -65,7 +75,11 @@ export async function ensureBackgroundLocation(explainPermission: () => Promise<
   }
 }
 
-async function startNativeTracking() {
+async function startNativeTracking(service?: CarRecordingService) {
+  if (service?.startRecordingService) {
+    await service.startRecordingService();
+    carRecording = service;
+  }
   recordTrackingDiagnostic('native.start');
   await Location.startLocationUpdatesAsync(RIDE_LOCATION_TASK, {
     accuracy: Location.Accuracy.BestForNavigation,
@@ -75,16 +89,16 @@ async function startNativeTracking() {
     activityType: Location.ActivityType.AutomotiveNavigation,
     pausesUpdatesAutomatically: false,
     showsBackgroundLocationIndicator: true,
-    foregroundService: {
-      notificationTitle: 'Bendbound is recording your ride',
-      notificationBody: 'GPS recording continues with the screen locked. Open Bendbound to pause or finish.',
+    foregroundService: carRecording ? undefined : {
+      notificationTitle: 'Bendbound ride location is active',
+      notificationBody: 'Recording or group sharing continues with the screen locked. Open Bendbound to manage it.',
       notificationColor: '#ef3340',
       killServiceOnDestroy: true,
     },
   });
 }
 
-export function startRide(mode: ActiveRide['mode'], route: DraftRoute | null) {
+export function startRide(mode: ActiveRide['mode'], route: DraftRoute | null, service?: CarRecordingService) {
   return serial(async () => {
     if (readRideState().active) throw new Error('Finish or resume your existing ride first.');
     await stopNativeTracking();
@@ -92,7 +106,7 @@ export function startRide(mode: ActiveRide['mode'], route: DraftRoute | null) {
     const ride: ActiveRide = { mode, route, session: startRecording(now), updatedAt: now };
     storeActive(ride);
     try {
-      await startNativeTracking();
+      await startNativeTracking(service);
     } catch (error) {
       // Keep the ride recoverable if a native start partially succeeded.
       await persistPauseAndStop({ ...ride, session: pauseRecording(ride.session, Date.now()) });
@@ -113,7 +127,7 @@ export function pauseRide() {
   });
 }
 
-export function resumeRide() {
+export function resumeRide(service?: CarRecordingService) {
   return serial(async () => {
     let ride = readRideState().active;
     if (!ride) throw new Error('No ride is available to resume.');
@@ -126,7 +140,7 @@ export function resumeRide() {
     const resumed = { ...ride, session: resumeRecording(ride.session, Date.now()), updatedAt: Date.now(), error: undefined };
     storeActive(resumed);
     try {
-      await startNativeTracking();
+      await startNativeTracking(service);
     } catch (error) {
       await persistPauseAndStop({ ...resumed, session: pauseRecording(resumed.session, Date.now()) });
       throw error;
@@ -186,7 +200,6 @@ async function ingestLocations(locations: Location.LocationObject[], source: 'fo
   try {
     ride = readRideState().active;
     if (!ride || ride.session.activeSince === null) {
-      if (source === 'background') await stopNativeTracking();
       return;
     }
     if (error) {
@@ -228,10 +241,32 @@ async function ingestLocations(locations: Location.LocationObject[], source: 'fo
   }
 }
 
+// Sharing starts the same producer without creating a recording. Stopping either
+// consumer keeps GPS alive while the other still owns it.
+export function startSharingLocationUpdates() { return serial(() => startNativeTracking()); }
+export function stopSharingLocationUpdates() {
+  return serial(async () => {
+    const ride = readRideState().active;
+    if (!ride || ride.session.activeSince === null) await stopNativeTracking();
+  });
+}
+
 export function recordForegroundFix(fix: Location.LocationObject) {
   return serial(() => ingestLocations([fix], 'foreground'));
 }
 
 // Loaded by entry.js before Expo Router, including headless background launches.
-TaskManager.defineTask<{ locations?: Location.LocationObject[] }>(RIDE_LOCATION_TASK, async ({ data, error }) =>
-  serial(() => ingestLocations(data?.locations ?? [], 'background', error)));
+TaskManager.defineTask<{ locations?: Location.LocationObject[] }>(RIDE_LOCATION_TASK, async ({ data, error }) => {
+  const locations = data?.locations ?? [];
+  // Keep networking outside the recorder queue: slow sharing must not delay
+  // Pause/Finish or the durable recording write. Await it only for task lifetime.
+  const sharing = consumeSharingLocations(locations, error).catch(() => {});
+  await serial(() => ingestLocations(locations, 'background', error));
+  await sharing;
+  await serial(async () => {
+    const ride = readRideState().active;
+    if (sharingLocationActive()) {
+      if (!await Location.hasStartedLocationUpdatesAsync(RIDE_LOCATION_TASK)) await startNativeTracking();
+    } else if (!ride || ride.session.activeSince === null) await stopNativeTracking();
+  });
+});

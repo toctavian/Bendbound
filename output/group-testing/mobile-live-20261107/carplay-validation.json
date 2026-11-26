@@ -1,0 +1,19 @@
+{
+  "feature": "Read-only native CarPlay group rider map",
+  "permission_and_sharing_controls": "Phone only; no group publishing/consent/permission request added to CarPlay.",
+  "native_group_network_tests_passed": true,
+  "clock_freshness_consent_and_fence_checks_passed": true,
+  "app_tests_passed": 307,
+  "lint_passed": true,
+  "typecheck_passed": true,
+  "signed_release_build": true,
+  "signature_verified": true,
+  "final_native_group_source_included": true,
+  "device_installed": true,
+  "js_bundle_sha256": "611824c79209d1db032ffc0f661b58780238592c52f18ef05e4d1b7102ca608f",
+  "native_uuid": "F4036FB4-86AE-3009-8979-3D08C150F5C0",
+  "credentials_and_peer_storage": "Ephemeral memory only, separate from persisted CarPlay library; no refresh token handed off.",
+  "physical_carplay_peer_test": "Pending second rider/device and locked-phone check.",
+  "backend_changes_this_step": false,
+  "uploaded": false
+}

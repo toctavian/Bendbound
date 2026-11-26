@@ -1,0 +1,19 @@
+{
+  "fix": "Native Photon search and Valhalla routing with cached rider preferences, bounded background execution and stable recorder handoff identity.",
+  "native_regression_checks_passed": true,
+  "javascript_tests_passed": 286,
+  "lint_passed": true,
+  "typecheck_passed": true,
+  "live_native_photon_smoke": "passed",
+  "live_native_uk_routing_smoke": "passed",
+  "live_native_public_valhalla_smoke": "passed",
+  "signed_device_release_build": true,
+  "signature_valid": true,
+  "native_uk_boundary_packaged": true,
+  "native_routing_configuration_packaged": true,
+  "device_installed": true,
+  "binary_uuid": "148C41F4-A297-3591-B166-16DA3659860C",
+  "binary_sha256": "c8816e26e5b2a83e898b16ff58bae7f067b0749ecc83cd992e61416f5ae28cdb",
+  "locked_phone_carplay_search_retest": "User confirmed: Results and preview work.",
+  "uploaded": false
+}

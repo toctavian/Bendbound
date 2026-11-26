@@ -66,3 +66,14 @@ Verify the native iPhone render, smaller phone widths and enlarged text, togethe
 with lint, typechecking and the existing navigation / recording tests. Do not use a
 browser approximation as evidence of native layout, touch or device performance.
 Physical-device recording and group-sharing acceptance remain separate gates.
+
+## CarPlay adaptation
+
+Use the phone's actual theme tokens, shared map style, route colour and selected
+motorcycle artwork. Keep the map full-screen in the landscape car display and
+frame routes within the space left by guidance cards and controls. Use charcoal
+guidance surfaces, cyan action tint and route-colour geographic markers through
+the framework's public styling hooks. Do not introduce a separate Apple-inspired
+visual language. CarPlay itself still owns the interactive templates, card
+geometry, typography and vehicle-specific layout; custom phone panels cannot
+replace that required layer. Keep detailed route editing on the phone.

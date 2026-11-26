@@ -13,31 +13,42 @@
       "associatedDomains": [
         "applinks:api.bendboundapp.com"
       ],
-      "buildNumber": "10",
+      "buildNumber": "12",
       "appleTeamId": "U5CJCX8BV2",
-      "usesAppleSignIn": true
+      "usesAppleSignIn": true,
+      "entitlements": {
+        "com.apple.developer.carplay-maps": true
+      }
     },
     "android": {
-      "icon": "./assets/bendbound-logo.png",
+      "package": "com.octavian.bendbound",
+      "versionCode": 1,
+      "icon": "./assets/bendbound-android-icon.png",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/bendbound-android-foreground.png",
+        "backgroundColor": "#17181B"
+      },
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_LOCATION"
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
+        "android.permission.RECEIVE_BOOT_COMPLETED"
       ]
     },
     "web": {
       "favicon": "./assets/bendbound-logo.png"
     },
     "plugins": [
+      "./plugins/withCarPlay",
       "expo-router",
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow Bendbound to use your location for route planning and ride recording.",
-          "locationAlwaysAndWhenInUsePermission": "Allow Bendbound to record your active ride when the app is in the background or your screen is locked. Tracking stops when you pause or finish.",
+          "locationWhenInUsePermission": "Allow Bendbound to use your location for route planning, ride recording and optional group location sharing.",
+          "locationAlwaysAndWhenInUsePermission": "Allow Bendbound to record your ride or share your location with your group while the app is in the background or your screen is locked. Use the ride and sharing controls to stop each activity.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
@@ -58,7 +69,8 @@
       "@maplibre/maplibre-react-native",
       "expo-web-browser",
       "expo-secure-store",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      "./plugins/withCarPlaySceneSupport"
     ],
     "experiments": {
       "typedRoutes": true

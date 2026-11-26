@@ -29,3 +29,28 @@ test('account/invite denials do not yield successful room state', async () => {
   }
   for (const endpoint of ['http://groups.test', 'https://u:p@groups.test', 'https://groups.test?q=x', 'https://groups.test/path']) assert.equal(createRoomClient(endpoint, async () => ''), null);
 });
+
+test('host start and explicit sharing use protected commands and validate server lease binding', async () => {
+  const calls = [], command = { id: 'test', createdAt: Date.now() };
+  const live = { ...room, state: 'riding', members: [{ ...room.members[0], sharing: true, fix: null }] };
+  const lease = { roomId: id, deviceEpoch: 'a'.repeat(32), expiresAt: Date.now() + 60000 };
+  const client = createRoomClient('https://groups.example.test', async () => 'proof', async (url, options) => {
+    calls.push({ url, options }); return { ok: true, json: async () => ({ room: live, result: lease }) };
+  });
+  assert.equal((await client.start(id, command)).state, 'riding');
+  assert.deepEqual((await client.sharing(id, command, true)).lease, lease);
+  assert.equal(calls[1].options.method, 'PUT');
+  assert.equal(JSON.parse(calls[1].options.body).enabled, true);
+  assert.equal(JSON.parse(calls[1].options.body).userId, undefined);
+  lease.roomId = 'd'.repeat(64);
+  await assert.rejects(client.sharing(id, command, true), /Invalid sharing session/);
+});
+test('room parser rejects invalid peer points and duplicate identities, and clears non-sharing points', () => {
+  const { parseRoom } = mod.exports;
+  const fix = { latitude: 51.5, longitude: -0.1, accuracyM: 5, capturedAt: Date.now(), receivedAt: Date.now(), sessionEpoch: 'a'.repeat(32), sequence: 0, headingDeg: null, speedMps: null };
+  const member = { ...room.members[0], sharing: true, fix };
+  assert.equal(parseRoom({ ...room, members: [member] }).members[0].fix, fix);
+  assert.equal(parseRoom({ ...room, members: [{ ...member, sharing: false }] }).members[0].fix, null);
+  assert.throws(() => parseRoom({ ...room, members: [{ ...member, fix: { ...fix, latitude: 91 } }] }));
+  assert.throws(() => parseRoom({ ...room, members: [member, member] }));
+});

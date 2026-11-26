@@ -35,6 +35,7 @@ export type NavigationManeuver = {
   type: number;
   instruction: string;
   spokenInstruction?: string;
+  timeSeconds?: number;
   streetName?: string;
   beginShapeIndex: number;
   endShapeIndex: number;
@@ -85,6 +86,9 @@ export type AppSettings = {
 };
 
 export type DraftRoute = {
+  // Preserve native CarPlay session identity when handing a searched route to
+  // the shared recorder and back (phone-created routes use a content hash).
+  carPlayId?: string;
   stops?: TripStop[];
   roundTrip?: boolean;
   title: string;

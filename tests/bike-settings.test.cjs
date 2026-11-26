@@ -177,6 +177,7 @@ function providerHarness(stored, { legacy = null, readFailure, writeFailure = fa
   const acknowledged = [];
   const react = {
     createContext: () => ({ Provider: 'Provider' }),
+    useSyncExternalStore: (_, snapshot) => snapshot(),
     useMemo: (factory) => { cursor++; return factory(); },
     useState: (initial) => {
       const i = cursor++;
@@ -316,8 +317,9 @@ test('new storage takes precedence over the legacy backup', async () => {
 
 test('fresh installs persist defaults under the Bendbound key only', async () => {
   const h = providerHarness(null);
-  await h.render();
+  const loading = h.render();
   assert.deepEqual(h.writes, []);
+  await loading;
   await new Promise((resolve) => setImmediate(resolve));
   await h.render();
   assert.equal(h.value.ready, true);

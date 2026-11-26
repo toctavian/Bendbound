@@ -1,3 +1,4 @@
+import type { GroupMapPeer } from '@/utils/groups/peers';
 import { useRoadMatchedTrack } from '@/hooks/useRoadMatchedTrack';
 import { useRiderMotion } from '@/hooks/useRiderMotion';
 import { projectToRoad, trailToRider } from '@/utils/riderMotion';
@@ -18,6 +19,7 @@ import { distanceBetween, tripStopLabel } from '@/utils/routes';
 
 type RideMapProps = {
   route?: Coordinate[];
+  groupPeers?: GroupMapPeer[];
   tripStops?: TripStop[];
   routeColor?: RouteColor;
   maneuvers?: NavigationManeuver[];
@@ -46,6 +48,7 @@ type RideMapProps = {
   motorcycleType?: MotorcycleType;
   following?: boolean;
   onFollowChange?: (following: boolean) => void;
+  onUserInteraction?: () => void;
   onRegionChange?: (region: Coordinate) => void;
   onLongPress?: (coordinate: Coordinate) => void;
 };
@@ -55,6 +58,7 @@ const lngLat = (point: Coordinate): LngLat => [point.longitude, point.latitude];
 
 export function RideMap({
   route = emptyCoordinates,
+  groupPeers = [],
   tripStops = [],
   routeColor = 'red',
   maneuvers,
@@ -82,6 +86,7 @@ export function RideMap({
   motorcycleType = 'adventure',
   following = true,
   onFollowChange,
+  onUserInteraction,
   onRegionChange,
   onLongPress,
 }: RideMapProps) {
@@ -207,20 +212,22 @@ export function RideMap({
 
   useEffect(() => {
     if (!mapReady || !navigationMode || !following || suspended.current || !riderLocation) return;
-    // Tilt the flat map toward travel while keeping the rider centered above the footer.
+    // Put the rider 80% down the usable map, leaving more road visible ahead.
     // Repeat after the ride layout settles so the camera uses the current map padding.
     ref.current?.easeTo({
       center: lngLat(riderLocation),
       bearing: riderHeading,
       pitch: 45,
       zoom: Math.max(16.4, 17.4 - followSpeedKph / 120),
-      padding: { top: 0, right: 0, bottom: bottomInset, left: 0 },
+      padding: { top: Math.max(0, mapHeight - bottomInset) * 0.60, right: 0, bottom: bottomInset, left: 0 },
       duration: 100,
     });
   }, [bottomInset, riderHeading, riderLocation, followSpeedKph, following, mapHeight, mapReady, navigationMode]);
 
   const suspendFollow = () => {
-    if (!navigationMode || !interactive || compact || suspended.current) return;
+    if (!interactive || compact) return;
+    onUserInteraction?.();
+    if (!navigationMode || suspended.current) return;
     suspended.current = true;
     onFollowChange?.(false);
   };
@@ -294,6 +301,12 @@ export function RideMap({
           <Layer id="turn-shaft" type="line" afterId="turn-head-outline" filter={['==', 'part', 'shaft']} layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': '#ffffff', 'line-width': 7.2 }} />
           <Layer id="turn-head" type="fill" afterId="turn-shaft" filter={['==', 'part', 'head']} paint={{ 'fill-color': '#ffffff' }} />
         </GeoJSONSource> : null}
+        {!compact ? groupPeers.map(peer => <Marker key={peer.userId} id={`group-${peer.userId}`} lngLat={lngLat(peer.point)} anchor="center">
+          <View collapsable={false} accessibilityLabel={`${peer.displayName}, ${peer.freshness === 'fresh' ? 'live location' : peer.freshness === 'stale' ? 'location delayed' : 'offline, last known location'}`} style={styles.peerMarker}>
+            <View style={{ opacity: peer.freshness === 'fresh' ? 1 : 0.5, transform: [{ rotate: `${((peer.heading ?? 0) - mapHeading + 360) % 360}deg` }] }}><MotorcycleGlyph type={peer.motorcycleType} size={40} /></View>
+            <View style={styles.peerLabelAnchor}><Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.peerLabel}>{peer.displayName}{peer.freshness === 'fresh' ? '' : peer.freshness === 'stale' ? ' · delayed' : ' · offline'}</Text></View>
+          </View>
+        </Marker>) : null}
         {showMotorcycle && riderLocation ? (
           <Marker id="rider" lngLat={lngLat(riderLocation)} anchor="center">
             <View collapsable={false} accessibilityLabel={`Your location, ${motorcycles[bikeType].label} motorcycle`} style={styles.riderMarker}>
@@ -356,6 +369,9 @@ const poiIcons: Record<PoiCategory, 'speedometer-outline' | 'trail-sign-outline'
 };
 
 const styles = StyleSheet.create({
+  peerMarker: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  peerLabelAnchor: { position: 'absolute', top: 42, left: -60, width: 160, alignItems: 'center' },
+  peerLabel: { maxWidth: 150, color: colors.ink, backgroundColor: colors.panel, fontSize: 12, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
   riderMarker: { width: 78, height: 78, alignItems: 'center', justifyContent: 'center' },
   riderGlyph: { width: 66, height: 66, alignItems: 'center', justifyContent: 'center' },
   map: { flex: 1 },

@@ -167,7 +167,7 @@ test('one validated vector map is used in browsing, previews and riding without 
   h.unmount();
 });
 
-test('camera waits for style readiness, follows course with tilt, centers GPS above footer', () => {
+test('camera waits for style readiness, follows course with tilt, anchors GPS lower above footer', () => {
   const h = mapHarness();
   assert.equal(h.calls.animate.length, 0);
   h.ready();
@@ -177,6 +177,9 @@ test('camera waits for style readiness, follows course with tilt, centers GPS ab
   assert.equal(camera.bearing, 270);
   assert.equal(camera.pitch, 45);
   assert.equal(camera.padding.bottom, 116);
+  assert.equal(camera.padding.top, (800 - 116) * 0.60);
+  // The padded center is 80% down the usable map, while GPS stays exact.
+  assert.ok(Math.abs((camera.padding.top + 800 - 116) / 2 - (800 - 116) * 0.80) < 1e-6);
   assert.ok(camera.zoom >= 16.4);
   h.map.onRegionDidChange(viewport(270));
   assert.deepEqual(h.calls.follow, []);
@@ -399,4 +402,15 @@ test('every nearby place category opens the shared selection action', () => {
   const markers = nodes(h.map.children, 'Marker').filter((node) => node.props.id.startsWith('poi-'));
   assert.equal(markers.length, places.length);
   markers.forEach((marker, index) => { marker.props.onPress(); assert.equal(selected, places[index]); });
+});
+
+test('manual browsing reports interaction while programmatic camera changes do not', () => {
+  const h = mapHarness(); let gestures = 0;
+  h.render({ navigationMode: false, onUserInteraction: () => { gestures++; } });
+  h.map.onRegionWillChange({ nativeEvent: { ...viewport().nativeEvent, userInteraction: false } });
+  assert.equal(gestures, 0);
+  h.map.onRegionWillChange({ nativeEvent: { ...viewport().nativeEvent, userInteraction: true } });
+  assert.equal(gestures, 1);
+  assert.equal(h.calls.follow.length, 0, 'browsing does not toggle navigation follow');
+  h.unmount();
 });

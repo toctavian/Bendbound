@@ -9,18 +9,19 @@ function find(node, predicate) {
   if (predicate(node)) return node;
   for (const child of [node.props?.children].flat(Infinity)) { const hit = find(child, predicate); if (hit) return hit; }
 }
-function harness() {
+function harness({ runEffects = false, bias = null, initialMode = 'round' } = {}) {
   const state = [], refs = [], planned = [], alerts = [], activated = [];
   let cursor = 0, refCursor = 0, gpsCalls = 0;
+  let effects = [];
   const jsx = (type, props) => ({ type, props });
   const imports = {
     react: {
-      useState: (initial) => { const i = cursor++; if (!(i in state)) state[i] = i === 0 ? 'round' : initial;
+      useState: (initial) => { const i = cursor++; if (!(i in state)) state[i] = i === 0 ? initialMode : initial;
         return [state[i], value => { state[i] = typeof value === 'function' ? value(state[i]) : value; }]; },
-      useRef: value => refs[refCursor++] ??= { current: value }, useMemo: fn => fn(), useCallback: fn => fn, useEffect() {},
+      useRef: value => refs[refCursor++] ??= { current: value }, useMemo: fn => fn(), useCallback: fn => fn, useEffect(fn) { if (runEffects) effects.push(fn); },
     },
     'react/jsx-runtime': { jsx, jsxs: jsx },
-    'react-native': { useWindowDimensions: () => ({ width: 390, height: 844 }), StyleSheet: { create: s => s }, Alert: { alert: (...args) => alerts.push(args) }, View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView' },
+    'react-native': { AppState: { addEventListener: () => ({ remove() {} }) }, useWindowDimensions: () => ({ width: 390, height: 844 }), StyleSheet: { create: s => s }, Alert: { alert: (...args) => alerts.push(args) }, View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView' },
     '@/components/SavedToast': { SavedToast: 'SavedToast' }, '@/utils/savedRoutes': { findSavedRoute: () => undefined },
     '@/components/GroupRidePanel': { GroupRidePanel: 'GroupRidePanel' },
     '@expo/vector-icons/Ionicons': {}, '@react-native-community/slider': 'Slider',
@@ -29,14 +30,18 @@ function harness() {
     'expo-router': { Tabs: { Screen: 'Tabs.Screen' }, useLocalSearchParams: () => ({}) },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) },
     '@/components/PoiDetails': { PoiDetails: 'PoiDetails' }, '@/components/RideMap': { RideMap: 'RideMap' }, '@/components/DestinationSearch': { DestinationSearch: 'DestinationSearch' },
-    '@/components/StandardTripPlanner': {}, '@/components/RoutePoiCards': {}, '@/components/DriveOverlay': {},
+    '@/components/StandardTripPlanner': {}, '@/components/RoutePoiCards': {}, '@/components/RoutePreviewSheet': { RoutePreviewSheet: 'RoutePreviewSheet' }, '@/components/DriveOverlay': {},
     '@/components/ui': { IconButton: 'IconButton', ActionButton: 'ActionButton', ToggleRow: 'ToggleRow' },
+    '@/hooks/useGroupRide': { useGroupLive: () => ({ room: null, clock: null, reading: { wallTimeMs: 0, monotonicTimeMs: 0 } }) },
+    '@/hooks/useAccount': { useAccount: () => ({ account: null }) },
+    '@/utils/groups/peers': { groupMapPeers: () => [] },
+    '@/hooks/useLocationBias': { useLocationBias: () => [bias, () => {}] },
     '@/hooks/useRoutePois': { useRoutePois: () => ({ points: [] }) }, '@/data/routeColors': {},
     '@/data/seed': { defaultCenter: center, nearbyPlaces: [] },
     '@/state/AppProvider': { useApp: () => ({ settings: { avoidMotorways: true }, setActiveRoute: r => activated.push(r) }) },
     '@/theme': { colors: {}, spacing: {} }, '@/utils/guidance': { upcomingManeuver: () => undefined },
     '@/utils/navigation': { cumulativeRouteDistances: () => [] }, '@/utils/recording': { formatRidingTime: () => '0:00' },
-    '@/services/rideTracking': {}, '@/utils/routeSharing': {}, '@/utils/pois': {}, '@/hooks/useNavigationKeepAwake': { useNavigationKeepAwake() {} },
+    '@/services/rideTracking': { recoverRide: async () => null, subscribeToRide: () => () => {} }, '@/utils/routeSharing': {}, '@/utils/pois': {}, '@/hooks/useNavigationKeepAwake': { useNavigationKeepAwake() {} },
     '@/utils/roundTripArea': { coneBufferKm: () => 1, coneRadiusKm: km => Math.max(5, Math.min(100, km / 2)) },
     '@/utils/routes': { calculateRoundTrip: async (...args) => { planned.push(args); return { route: [], roundTrip: true }; } },
   };
@@ -45,7 +50,8 @@ function harness() {
   new Function('require', 'module', 'exports', output)(name => imports[name] ?? require(name), module, module.exports);
   let screen;
   return { planned, alerts, activated, get gpsCalls() { return gpsCalls; },
-    render() { cursor = refCursor = 0; screen = module.exports.default(); },
+    render() { cursor = refCursor = 0; effects = []; screen = module.exports.default(); effects.forEach(fn => fn()); },
+    setBias(value) { bias = value; },
     find: predicate => find(screen, predicate),
     map: () => find(screen, n => n.type === 'RideMap').props,
     search: () => find(screen, n => n.type === 'DestinationSearch').props,
@@ -92,4 +98,30 @@ test('changing ride length resizes the cone without changing its selected angle'
  const h=harness();h.render();
  h.find(n=>n.type==='Slider'&&n.props.accessibilityLabel==='Total riding distance in kilometres').props.onValueChange(40);h.render();
  assert.equal(h.map().planningArea.radiusKm,20);assert.equal(h.map().planningArea.coneAngleDegrees,120);
+});
+
+test('enabled device location centres the map and biases search even after map browsing', () => {
+ const here={latitude:53.48,longitude:-2.24};
+ const h=harness({runEffects:true,bias:here,initialMode:'home'});
+ h.render();h.render();
+ assert.deepEqual(h.map().recenterTarget,here);
+ assert.deepEqual(h.search().center,here);
+ h.map().onUserInteraction();
+ const away={latitude:48.85,longitude:2.35};h.map().onRegionChange(away);
+ h.render();assert.deepEqual(h.search().center,here);
+ const fresh={latitude:53.49,longitude:-2.25};h.setBias(fresh);h.render();h.render();
+ assert.deepEqual(h.map().recenterTarget,here,'fresh GPS must not recenter after a gesture');
+ assert.deepEqual(h.search().center,fresh);
+});
+test('late GPS does not override an already chosen start or an explored map', () => {
+ const here={latitude:53.48,longitude:-2.24};
+ const h=harness({runEffects:true,initialMode:'home'});h.render();
+ h.map().onUserInteraction();h.setBias(here);h.render();h.render();
+ assert.equal(h.map().recenterTarget,undefined);
+ const round=harness({runEffects:true});round.render();
+ const chosen={latitude:48.85,longitude:2.35,name:'Chosen start'};
+ round.search().onSelect(chosen);round.render();round.setBias(here);round.render();round.render();
+ assert.deepEqual(round.map().planningArea.center,chosen);
+ assert.deepEqual(round.search().center,chosen);
+ assert.equal(round.map().recenterTarget,undefined);
 });

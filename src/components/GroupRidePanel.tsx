@@ -1,3 +1,6 @@
+import { useGroupLive } from '@/hooks/useGroupRide';
+import { enableGroupSharing, stopGroupSharing, refreshGroupLive, clearGroupLiveRoom } from '@/services/groups/live';
+import { ensureBackgroundLocation } from '@/services/rideTracking';
 import * as Crypto from 'expo-crypto';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Share, StyleSheet, Text, View } from 'react-native';
@@ -21,12 +24,14 @@ export function GroupRidePanel(props: Props) {
 }
 function GroupRidePanelContent({ route, avoidMotorways, motorcycleType, invite, onOpenRoute }: Props) {
   const { account, logoutPending } = useAccount();
+  const live = useGroupLive();
   const [room, setRoom] = useState<GroupRoom | null>(null);
   const [busy, setBusy] = useState(!!account && !!roomClient && !invite);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState<SavedLobby | null>(null);
   const running = useRef(false);
-  const owner = !!room?.members.some(m => m.userId === account?.id && m.role === 'owner');
+  const displayedRoom = live.room?.id === room?.id ? live.room : room;
+  const owner = !!displayedRoom?.members.some(m => m.userId === account?.id && m.role === 'owner');
   const accountId = account?.id;
   useEffect(() => {
     let cancelled = false;
@@ -103,13 +108,26 @@ function GroupRidePanelContent({ route, avoidMotorways, motorcycleType, invite, 
   const refresh = () => run(async () => {
     requireAccount();
     const id = room?.id ?? saved?.roomId;
-    if (!id) { const value = await readLobby(); setSaved(value); if (value?.roomId) setRoom(await roomClient!.read(value.roomId)); return; }
-    const currentRoom = await roomClient!.read(id); requireAccount(); setRoom(currentRoom);
+    if (!id) { const value = await readLobby(); setSaved(value); if (value?.roomId) setRoom(await roomClient!.read(value.roomId)); await refreshGroupLive(); return; }
+    const currentRoom = await roomClient!.read(id); requireAccount(); setRoom(currentRoom); await refreshGroupLive();
+  });
+  const shareLocation = () => run(async () => {
+    requireAccount();
+    await ensureBackgroundLocation(() => new Promise(resolve => Alert.alert('Share your live location?', 'Your group can see your current location while sharing is on, including with the screen locked. Stop sharing or leave the group at any time.', [
+      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+      { text: 'Continue', onPress: () => resolve(true) },
+    ])));
+    await enableGroupSharing(); await refreshGroupLive();
+  });
+  const startGroup = () => run(async () => {
+    requireAccount(); if (!room) return;
+    setRoom(await roomClient!.start(room.id, groupCommand())); await refreshGroupLive();
   });
   const closeGroup = () => run(async () => {
     requireAccount(); if (!room) return;
+    await stopGroupSharing();
     if (owner) await roomClient!.end(room.id, groupCommand()); else await roomClient!.leave(room.id, groupCommand());
-    await clearLobby(); setRoom(null); setSaved(null);
+    await clearLobby(); clearGroupLiveRoom(); setRoom(null); setSaved(null); await refreshGroupLive();
   });
   return <View style={styles.panel}>
     <Text style={styles.title}>Group ride</Text>
@@ -119,11 +137,18 @@ function GroupRidePanelContent({ route, avoidMotorways, motorcycleType, invite, 
     {account && !logoutPending ? <>
       {!roomClient ? <Text style={styles.copy}>Group invitations are not connected in this build yet.</Text> : <>
         {room ? <>
-          <Text style={styles.heading}>{room.members.length} / 10 riders · {owner ? 'You are the host' : 'Member'}</Text>
-          {room.members.map(member => <View key={member.userId} style={styles.member}>
+          <Text style={styles.heading}>{displayedRoom!.members.length} / 10 riders · {owner ? 'You are the host' : 'Member'}</Text>
+          {displayedRoom!.members.map(member => <View key={member.userId} style={styles.member}>
             <Text style={styles.heading}>{member.displayName}{member.userId === account.id ? ' (you)' : ''}</Text>
             <Text style={styles.copy}>{member.role === 'owner' ? 'Host · ' : ''}{motorcycles[motorcycleTypeOrDefault(member.motorcycleType)].label}</Text>
           </View>)}
+          {displayedRoom?.state === 'lobby' && owner ? <ActionButton label="Start group ride" icon="play" disabled={busy} onPress={startGroup} /> : null}
+          {displayedRoom?.state === 'riding' ? <>
+            <Text style={styles.copy}>Sharing shows your current location to this group, including with the screen locked. After restarting the app, turn sharing on again. Each rider navigates independently.</Text>
+            <ActionButton label={live.sharing ? 'Stop sharing my location' : 'Share my location'} icon="location-outline" disabled={busy} onPress={live.sharing ? () => run(stopGroupSharing) : shareLocation} />
+            <Text style={styles.copy}>{live.sharing ? live.lastUploadAt && live.reading.wallTimeMs - live.lastUploadAt < 20000 ? 'Your location is being shared.' : 'Sharing is on. Waiting for a fresh GPS fix.' : 'Your location is not being shared.'}</Text>
+            {live.error ? <Text accessibilityRole="alert" style={styles.error}>{live.error}</Text> : null}
+          </> : null}
           <ActionButton label="Refresh riders" icon="refresh-outline" loading={busy} onPress={refresh} />
           <ActionButton label="Update my rider details" disabled={busy} onPress={() => run(async () => { const current = requireAccount(); setRoom(await roomClient!.profile(room.id, groupCommand(), current.displayName, motorcycleType)); })} />
           {owner ? <ActionButton label="Send invite" icon="person-add-outline" loading={busy} onPress={sendInvite} /> : null}
@@ -135,7 +160,7 @@ function GroupRidePanelContent({ route, avoidMotorways, motorcycleType, invite, 
         {!room && !invite ? <Text style={styles.copy}>Creates a private group and shares this route with your invite. Route links are available for 90 days; group invites for up to one hour. Up to 10 approved riders.</Text> : null}
         {error ? <><Text accessibilityRole="alert" style={styles.error}>{error}</Text><ActionButton label="Retry group lookup" disabled={busy} onPress={refresh} /></> : null}
       </>}
-      <Text style={styles.copy}>Live rider locations are not enabled yet. Each rider navigates independently.</Text>
+      <Text style={styles.copy}>The host starts the group ride. Each rider chooses whether to share their location; sharing stops when they leave or the group ends.</Text>
     </> : null}
   </View>;
 }

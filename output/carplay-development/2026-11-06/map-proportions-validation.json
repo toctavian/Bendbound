@@ -1,0 +1,17 @@
+{
+  "rider_marker_points_before": 66,
+  "rider_marker_points_after": 32,
+  "phone_reference_sprite_points": 63,
+  "attribution_background": "clear, non-opaque label",
+  "attribution_text": "dark gray over the shared light map",
+  "lint_passed": true,
+  "typecheck_passed": true,
+  "signed_device_release_build": true,
+  "signature_valid": true,
+  "final_native_source_included": true,
+  "device_installed": true,
+  "binary_uuid": "2B01C9FC-E4A6-3182-ABD7-AFA593925C18",
+  "binary_sha256": "ae883879518f1041e63889827cb1af51303ea996115ec3b494745d65dcbdc807",
+  "visual_acceptance": "User confirmed on CarPlay: Both look right.",
+  "uploaded": false
+}

@@ -1,3 +1,7 @@
+import { useGroupLive } from '@/hooks/useGroupRide';
+import { useAccount } from '@/hooks/useAccount';
+import { groupMapPeers } from '@/utils/groups/peers';
+import { useLocationBias } from '@/hooks/useLocationBias';
 import { SavedToast } from '@/components/SavedToast';
 import { findSavedRoute } from '@/utils/savedRoutes';
 import { GroupRidePanel } from '@/components/GroupRidePanel';
@@ -46,11 +50,16 @@ export default function MapScreen() {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const { activeRoute, setActiveRoute, saveTour, toggleSaved, tours = [], settings, updateSettings } = useApp();
+  const groupLive = useGroupLive();
+  const { account: groupAccount } = useAccount();
+  const groupPeers = groupMapPeers(groupLive.room, groupAccount?.id, groupLive.clock, groupLive.reading);
   const savedRoute = useMemo(() => findSavedRoute(activeRoute, tours), [activeRoute, tours]);
   const { imported } = useLocalSearchParams<{ imported?: string }>();
   const [mode, setMode] = useState<Mode>(activeRoute ? 'preview' : 'home');
   const [savedNotice, setSavedNotice] = useState<{ sequence: number; saved: boolean } | null>(null);
   const [location, setLocation] = useState<Coordinate>(defaultCenter);
+  const [deviceLocation, setDeviceLocation] = useLocationBias();
+  const initialCenterHandled = useRef(false);
   const [search, setSearch] = useState('');
   const [searchExpanded, setSearchExpanded] = useState(false);
   const [tripStops, setTripStops] = useState<TripStop[]>([]);
@@ -111,6 +120,15 @@ export default function MapScreen() {
   } : undefined, [visibleMode, roundStart, location, direction, roundRadius, coneAngle]);
   const driving = visibleMode === 'navigation' || visibleMode === 'recording';
   const roundPreview = visibleMode === 'preview' && activeRoute?.roundTrip === true;
+  useEffect(() => {
+    if (activeRoute || roundStart || tripStart) initialCenterHandled.current = true;
+    if (!deviceLocation) return;
+    if (!recordingRef.current) setLocation(deviceLocation);
+    if (!initialCenterHandled.current && !recordingRef.current) {
+      setMapCenter(deviceLocation);
+      setRecenterTarget(deviceLocation);
+    }
+  }, [deviceLocation, activeRoute, roundStart, tripStart]);
   const routePois = useRoutePois(roundPreview ? activeRoute?.route : undefined);
   const selectedRoutePoiId = routePois.points.find((point) => point === selectedRoutePoi)?.id;
   const selectRoutePoi = (point: RoutePointOfInterest) => {
@@ -140,7 +158,11 @@ export default function MapScreen() {
     const applyRide = (ride: ActiveRide | null) => {
       if (!mounted) return;
       recordingRef.current = ride?.session ?? null;
-      if (!ride) return;
+      if (!ride) {
+        setMode((current) => current === 'navigation' || current === 'recording' ? 'home' : current);
+        return;
+      }
+      if (ride.route) setActiveRoute(ride.route);
       setMode(ride.mode);
       setTrackSegments(ride.session.segments);
       setElapsed(recordingSeconds(ride.session, Date.now()));
@@ -163,9 +185,6 @@ export default function MapScreen() {
     };
     restore();
     const appState = AppState.addEventListener('change', (state) => { if (state === 'active') restore(); });
-    Location.getLastKnownPositionAsync({ maxAge: 300000 })
-      .then((last) => { if (mounted && last && !recordingRef.current) setLocation({ latitude: last.coords.latitude, longitude: last.coords.longitude }); })
-      .catch(() => undefined);
     // The task owns the recording. Leaving this screen must not stop it.
     return () => { mounted = false; unsubscribe(); appState.remove(); };
   }, [setActiveRoute]);
@@ -279,9 +298,13 @@ export default function MapScreen() {
   const getCurrentLocation = async () => {
     const permission = await Location.requestForegroundPermissionsAsync();
     if (!permission.granted) throw new Error('Location permission is needed to plan from your position.');
-    const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+    // A balanced Android request can wait for a network fix even when GPS is available.
+    const current = await Location.getCurrentPositionAsync({
+      accuracy: permission.android?.accuracy === 'fine' ? Location.Accuracy.High : Location.Accuracy.Balanced,
+    });
     const point = { latitude: current.coords.latitude, longitude: current.coords.longitude };
     setLocation(point);
+    setDeviceLocation(point);
     setMapCenter(point);
     return point;
   };
@@ -545,6 +568,7 @@ export default function MapScreen() {
         onRide={(point) => { setOpenPoi(null); void planSearch({ ...point, address: point.detail }); }} />
       <Tabs.Screen options={{ tabBarStyle: driving || startSearch || visibleMode === 'standard' || (visibleMode === 'home' && searchExpanded) ? { display: 'none' } : tabBarStyle }} />
       <RideMap
+        groupPeers={groupPeers}
         bottomInset={driving ? 82 + insets.bottom : visibleMode === 'home' || visibleMode === 'standard' ? 390 : visibleMode === 'round' ? roundSheetHeight + insets.bottom + 55 : previewHeight}
         followHeading={routeHeading ?? cameraHeading}
         followLocation={driving ? location : undefined}
@@ -558,6 +582,7 @@ export default function MapScreen() {
         onFollowChange={setMapFollowing}
         onLongPress={planFromMap}
         onRegionChange={updateMapCenter}
+        onUserInteraction={() => { initialCenterHandled.current = true; }}
         pois={!driving ? pois : []}
         onPoiSelect={setOpenPoi}
         planningArea={planningArea}
@@ -578,13 +603,14 @@ export default function MapScreen() {
         <View style={[styles.mapControls, { top: insets.top + 10 }]}>
           {visibleMode !== 'home' ? <IconButton icon="close" label="Close route" onPress={() => { if (!busy) reset(); }} /> : null}
           <View style={styles.controlSpacer} />
+          {groupLive.room ? <IconButton icon="people-outline" label="Group ride and location sharing" onPress={() => setGroupOpen(true)} /> : null}
           <IconButton icon="locate" label="Use my location" onPress={locate} />
         </View>
       ) : null}
 
       {visibleMode === 'home' ? (
         <DestinationSearch collapsedMaxHeight={Math.max(240, windowHeight - insets.top - 160)} query={search} onChangeQuery={setSearch} expanded={searchExpanded} onExpandedChange={setSearchExpanded}
-          center={mapCenter} busy={busy} onSelect={planSearch}>
+          center={deviceLocation ?? mapCenter} busy={busy} onSelect={planSearch}>
           <ScrollView style={styles.homeControls} showsVerticalScrollIndicator={false}>
           {poiFilters}
           <ToggleRow icon="trail-sign-outline" label="Avoid motorways" value={settings.avoidMotorways} onPress={() => updateSettings({ avoidMotorways: !settings.avoidMotorways })} />
@@ -604,7 +630,7 @@ export default function MapScreen() {
         </DestinationSearch>
       ) : null}
 
-      {visibleMode === 'standard' ? <StandardTripPlanner stops={tripStops} center={mapCenter} busy={busy || sharing}
+      {visibleMode === 'standard' ? <StandardTripPlanner stops={tripStops} center={tripStart ?? deviceLocation ?? mapCenter} busy={busy || sharing}
         start={tripStart} onUseCurrentStart={() => setTripStart(null)}
         avoidMotorways={settings.avoidMotorways} onChange={setTripStops}
         onAvoidMotorwaysChange={() => updateSettings({ avoidMotorways: !settings.avoidMotorways })}
@@ -614,7 +640,7 @@ export default function MapScreen() {
         <DestinationSearch collapsedMaxHeight={Math.max(250, windowHeight - insets.top - insets.bottom - 280)} placeholder="Start address or place" query={startSearch ? startQuery : roundStart?.name ?? 'Current location'}
           onChangeQuery={setStartQuery} expanded={startSearch}
           onExpandedChange={(expanded) => { if (!busy) { if (expanded && !startSearch) setStartQuery(''); setStartSearch(expanded); } }}
-          center={planningArea?.center ?? location} busy={busy}
+          center={roundStart ?? deviceLocation ?? location} busy={busy}
           onLayout={(event) => { if (!startSearch) setRoundSheetHeight(Math.ceil(event.nativeEvent.layout.height)); }}
           onSelect={(place) => { setRoundStart(place); setStartSearch(false); }}>
           <ScrollView style={{ flexShrink: 1 }} pointerEvents={busy ? 'none' : 'auto'}>
@@ -711,6 +737,7 @@ export default function MapScreen() {
 
       {driving ? (
         <DriveOverlay
+          onGroup={groupLive.room ? () => setGroupOpen(true) : undefined}
           following={mapFollowing}
           onRecenter={() => setMapFollowing(true)}
           navigating={visibleMode === 'navigation'}

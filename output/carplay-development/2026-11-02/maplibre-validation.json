@@ -1,0 +1,19 @@
+{
+  "renderer": "MapLibre Native 6.31.0",
+  "style_source": "src/utils/mapStyle.ts rideMapStyle",
+  "signed_device_release_build": true,
+  "signature_valid": true,
+  "app_carplay_navigation": true,
+  "profile_carplay_navigation": true,
+  "binary_sha256": "b5c2ada2ed6f7984ffb40afa14632a8a36a41d8ecc656d077dcfc71e90a37ec0",
+  "javascript_tests_passed": 261,
+  "lint_passed": true,
+  "typecheck_passed": true,
+  "native_projection_tests_passed": true,
+  "native_library_cache_tests_passed": true,
+  "device_installed": true,
+  "rendered_carplay_verification": false,
+  "waze_comparison": "official documentation only",
+  "ui_blocker": "Sky Computer Use native pipe startup failed, including after reset",
+  "device_foreground_launch": "refused: iPhone locked"
+}

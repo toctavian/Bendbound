@@ -38,7 +38,7 @@ const server = http.createServer(async (request, response) => {
     if (request.url === '/round-trip') return send(200, await planRoundTrip(input, { base, signal: abort.signal }));
     // The app sends bounded batches; keep arbitrary engine endpoints private.
     if (input.costing !== 'motorcycle' || !Array.isArray(input.locations) || input.locations.length < 2 || input.locations.length > 10) {
-      throw new RoutingError('INVALID_REQUEST', 'Expected 2–10 motorcycle routing locations.', 400);
+      throw new RoutingError('INVALID_REQUEST', 'Expected 2–10 motorcycle routing locations.', 400)
     }
     send(200, await engineJSON(base, 'route', input, abort.signal));
   } catch (error) {

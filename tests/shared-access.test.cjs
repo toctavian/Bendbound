@@ -56,7 +56,7 @@ test('self-hosted app accepts server-approved routes even when overlap policy ch
     const client={};
     const payload={planner:{valid:true,sharedAccessKm:0},trip:{status:0,summary:{length:9,time:1200},legs:[{shape:encode(points),maneuvers:[]}]}};
     new Function('exports','fetch','process',source)(client,async()=>({ok:true,json:async()=>payload}),{env:{EXPO_PUBLIC_ROUTING_URL:'https://routing.example.test'}});
-    const request=client.calculateRoundTrip(points[0],9,0,'winding');
+    const request=client.calculateRoundTrip({latitude:51.5,longitude:-0.12},9,0,'winding');
     const result=await request;assert.equal(result.roundTrip,true);assert.equal(result.roadDistanceKm,9);assert.equal(result.route.length,points.length);
   }
 });

@@ -1,0 +1,19 @@
+{
+  "crash_reports_reviewed": 3,
+  "crash_signal": "SIGABRT",
+  "crash_frame": "CPInterfaceController _handleCompletion:withSuccess:error:",
+  "fix": "Skip no-op root pops, wait for required root transitions, guard superseded/disconnected transitions, and supply framework completion handlers.",
+  "native_regression_checks_passed": true,
+  "javascript_tests_passed": 284,
+  "lint_passed": true,
+  "typecheck_passed": true,
+  "signed_device_release_build": true,
+  "signature_valid": true,
+  "binary_sha256": "f9db5ea9f2b1745cbeac756e36c0226c88811c08ecffcae5458a5ba01381b80b",
+  "device_installed": true,
+  "live_start_ride_retest": "User confirmed: Navigation stays open.",
+  "uploaded": false,
+  "retest_crash_frame": "CPNavigationSession clientTripNotPausedException",
+  "guidance_repair": "Prepare/register maneuvers before publishing; no unconditional initial loading pause and no resumeTrip API; replace suspended sessions on recovery.",
+  "binary_uuid": "F9B3F3E6-3359-3C27-B7A8-8262724C1F28"
+}

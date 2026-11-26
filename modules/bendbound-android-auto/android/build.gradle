@@ -1,0 +1,17 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.octavian.bendbound'
+version = '1.0.0'
+android {
+  namespace 'com.octavian.bendbound.auto'
+  defaultConfig { versionCode 1; versionName '1.0.0' }
+}
+dependencies {
+  implementation 'com.facebook.react:react-android'
+  implementation 'androidx.car.app:app:1.7.0'
+  implementation 'androidx.car.app:app-projected:1.7.0'
+  implementation 'org.maplibre.gl:android-sdk-opengl:13.6.1'
+}

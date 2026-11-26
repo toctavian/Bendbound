@@ -1,0 +1,37 @@
+{
+  "captured_on": "2026-10-30",
+  "device": "iPhone 16 Pro simulator",
+  "os": "iOS 18.6",
+  "bundle_id": "com.octavian.bendbound",
+  "installed_build": "10",
+  "build_source_revision": "Not verified; existing installed simulator app, no rebuild performed",
+  "location": "Simulated public route from Trafalgar Square to Greenwich Park, London",
+  "processing": "Native simctl PNG captures; JPEG conversion at quality 90; no cropping, compositing or retouching",
+  "scope": "Existing iPhone turn-by-turn guidance, not implemented CarPlay UI",
+  "screenshots": [
+    {
+      "file": "01-roundabout.jpg",
+      "bytes": 307400,
+      "sha256": "21704cc17b28873393e04ae3ce21f7be2d51c7c5c80fa9431e08c9f6658ff8d2",
+      "instruction": "Exit the roundabout onto Northumberland Avenue/A400.",
+      "distance_to_maneuver_metres": 50,
+      "original": "01-roundabout.png",
+      "dimensions": [
+        1206,
+        2622
+      ]
+    },
+    {
+      "file": "02-left-turn.jpg",
+      "bytes": 290501,
+      "sha256": "fcdcb472dc9eb47ca237fedcbc975e85283046bebed9d0e42e55a1423c222a21",
+      "instruction": "Turn left onto Victoria Embankment/A3211. Continue on A3211.",
+      "distance_to_maneuver_metres": 180,
+      "original": "02-left-turn.png",
+      "dimensions": [
+        1206,
+        2622
+      ]
+    }
+  ]
+}

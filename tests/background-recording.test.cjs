@@ -34,6 +34,7 @@ function harness(t) {
   });
   const imports = {
     '@/utils/recording': recording,
+    './locationConsumers': { sharingLocationActive: () => state.sharing ?? false, consumeSharingLocations: async samples => { if (state.sharing) { events.push(['sharing', samples]); await state.shareDelivery; } } },
     './rideStore': store,
     'expo-task-manager': {
       isAvailableAsync: async () => state.available,
@@ -41,12 +42,13 @@ function harness(t) {
     },
     'expo-location': {
       Accuracy: { BestForNavigation: 6 }, ActivityType: { AutomotiveNavigation: 1 },
-      requestForegroundPermissionsAsync: async () => ({ granted: state.foreground }),
+      requestForegroundPermissionsAsync: async () => ({ granted: state.foreground,
+        ...(state.androidAccuracy ? { android: { accuracy: state.androidAccuracy } } : {}) }),
       getBackgroundPermissionsAsync: async () => ({ granted: state.background }),
       requestBackgroundPermissionsAsync: async () => { events.push(['permission']); return { granted: state.background }; },
       hasStartedLocationUpdatesAsync: async () => state.running,
       startLocationUpdatesAsync: async (name, options) => {
-        assert.notEqual(store.readRideState().active.session.activeSince, null);
+        assert.ok(state.sharing || store.readRideState().active?.session.activeSince !== null);
         events.push(['start', name, options]);
         if (state.failStart) throw new Error('Native start failed');
         state.running = true;
@@ -72,7 +74,8 @@ test('background batches are recorded without mounted views, sorted, validated a
   const options = h.events.find(([event]) => event === 'start')[2];
   assert.equal(options.showsBackgroundLocationIndicator, true);
   assert.equal(options.pausesUpdatesAutomatically, false);
-  assert.match(options.foregroundService.notificationTitle, /recording/);
+  assert.match(options.foregroundService.notificationTitle, /location/);
+  assert.match(options.foregroundService.notificationBody, /Recording or group sharing/);
   h.at(120);
   await h.deliver([fix(11), fix(1), fix(11), fix(-1), fix(12, 52), fix(15, 51.501, { accuracy: 100 }), fix(130)]);
   const saved = h.store.readRideState().active;
@@ -155,6 +158,22 @@ test('permission denial or unsupported native build never starts GPS recording',
   await assert.rejects(h.service.ensureBackgroundLocation(async () => true), /Settings/);
   assert.equal(h.state.running, false);
   assert.equal(h.store.readRideState().active, null);
+});
+
+test('Android approximate access cannot start a recording or request background access', async (t) => {
+  const h = harness(t);
+  let explanations = 0;
+  for (const accuracy of ['coarse', 'none']) {
+    h.state.androidAccuracy = accuracy;
+    await assert.rejects(h.service.ensureBackgroundLocation(async () => { explanations++; return true; }), /precise location/);
+  }
+  assert.equal(explanations, 0);
+  assert.equal(h.events.some(([event]) => event === 'permission'), false);
+  assert.equal(h.state.running, false);
+  assert.equal(h.store.readRideState().active, null);
+  h.state.androidAccuracy = 'fine';
+  await h.service.ensureBackgroundLocation(async () => { explanations++; return true; });
+  assert.equal(explanations, 0, 'already granted background access needs no explanation');
 });
 
 test('returning resumes a lost native registration; a stale cold launch still pauses safely', async (t) => {
@@ -257,8 +276,13 @@ test('finish menu exposes cancel, destructive discard and save; each invokes the
       'expo-haptics': {}, 'expo-location': {}, 'expo-router': { Tabs: { Screen: 'Tabs.Screen' }, useLocalSearchParams: () => ({}) },
       'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) },
       '@/components/PoiDetails': { PoiDetails: 'PoiDetails' }, '@/components/RideMap': { RideMap: 'RideMap' }, '@/components/DriveOverlay': { DriveOverlay: 'DriveOverlay' },
+      '@/components/RoutePreviewSheet': { RoutePreviewSheet: 'RoutePreviewSheet' },
       '@/components/RoutePoiCards': {}, '@/components/DestinationSearch': {}, '@/components/StandardTripPlanner': {}, '@/components/ui': {},
-      '@/hooks/useRoutePois': { useRoutePois: () => ({ points: [] }) }, '@/data/routeColors': {},
+      '@/hooks/useGroupRide': { useGroupLive: () => ({ room: null, clock: null, reading: { wallTimeMs: 0, monotonicTimeMs: 0 } }) },
+    '@/hooks/useAccount': { useAccount: () => ({ account: null }) },
+    '@/utils/groups/peers': { groupMapPeers: () => [] },
+    '@/hooks/useLocationBias': { useLocationBias: () => [null, () => {}] },
+    '@/hooks/useRoutePois': { useRoutePois: () => ({ points: [] }) }, '@/data/routeColors': {},
       '@/data/seed': { defaultCenter: { latitude: 51.5, longitude: 0 }, nearbyPlaces: [] },
       '@/state/AppProvider': { useApp: () => ({ settings: {}, activeRoute: null, saveTour: (tour) => saved.push(tour), setActiveRoute: (route) => routesSet.push(route) }) },
       '@/theme': { colors: {}, spacing: {} }, '@/utils/guidance': { upcomingManeuver: () => undefined },
@@ -266,6 +290,7 @@ test('finish menu exposes cancel, destructive discard and save; each invokes the
       '@/hooks/useNavigationKeepAwake': { useNavigationKeepAwake() {} },
     '@/utils/roundTripArea': { coneBufferKm: () => 1, coneRadiusKm: km => Math.max(5, Math.min(100, km / 2)) },
       '@/utils/recording': recording,
+    './locationConsumers': { sharingLocationActive: () => state.sharing ?? false, consumeSharingLocations: async samples => { if (state.sharing) { events.push(['sharing', samples]); await state.shareDelivery; } } },
       '@/utils/routeSharing': {},
       '@/services/rideTracking': { endRide: async (discard) => { ended.push(discard); return discard ? null : tour; } },
     });
@@ -282,4 +307,51 @@ test('finish menu exposes cancel, destructive discard and save; each invokes the
     assert.deepEqual(routesSet, [null]);
     assert.equal(mode, 'home');
   }
+});
+
+test('sharing can own GPS without a recording and receives background samples', async t => {
+  const h = harness(t);
+  h.state.sharing = true;
+  await h.service.startSharingLocationUpdates();
+  assert.equal(h.store.readRideState().active, null);
+  await h.deliver([fix(1)]);
+  assert.equal(h.events.filter(event => event[0] === 'sharing').length, 1);
+  assert.equal(h.state.running, true);
+  await h.service.recoverRide();
+  assert.equal(h.state.running, true);
+  h.state.sharing = false;
+  await h.service.stopSharingLocationUpdates();
+  assert.equal(h.state.running, false);
+});
+test('recording and sharing stop independently while preserving recorded data', async t => {
+  const h = harness(t);
+  await h.service.startRide('recording', null);
+  h.state.sharing = true;
+  h.at(1); await h.deliver([fix(1)]);
+  await h.service.pauseRide();
+  assert.equal(h.state.running, true);
+  assert.equal(h.store.readRideState().active.session.activeSince, null);
+  h.at(2); await h.deliver([fix(2)]);
+  assert.equal(h.events.filter(event => event[0] === 'sharing').length, 2);
+  const saved = h.store.readRideState().active.session;
+  h.state.sharing = false;
+  await h.service.stopSharingLocationUpdates();
+  assert.equal(h.state.running, false);
+  assert.deepEqual(h.store.readRideState().active.session, saved);
+  await h.service.resumeRide();
+  await h.service.stopSharingLocationUpdates();
+  assert.equal(h.state.running, true);
+});
+
+test('slow sharing delivery does not hold the recorder queue or delay Pause', async t => {
+  const h = harness(t); await h.service.startRide('recording', null);
+  h.state.sharing = true; let release;
+  h.state.shareDelivery = new Promise(resolve => { release = resolve; });
+  const delivery = h.deliver([fix(1)]);
+  await new Promise(resolve => setImmediate(resolve));
+  try {
+    await Promise.race([h.service.pauseRide(), new Promise((_, reject) => setTimeout(() => reject(new Error('Sharing blocked Pause')), 1000))]);
+    assert.equal(h.store.readRideState().active.session.activeSince, null);
+    assert.equal(h.state.running, true);
+  } finally { release(); await delivery; }
 });

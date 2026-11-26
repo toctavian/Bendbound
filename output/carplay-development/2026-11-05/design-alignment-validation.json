@@ -1,0 +1,14 @@
+{
+  "signed_device_release_build": true,
+  "signature_valid": true,
+  "binary_sha256": "cc4ed613b8a906413e9207f8258cf1e2ec896bdd9cc47bef4e4002a25d324449",
+  "javascript_tests_passed": 265,
+  "lint_passed": true,
+  "typecheck_passed": true,
+  "native_geometry_and_cache_checks_passed": true,
+  "motorcycle_sprites_bundled": 10,
+  "device_installed": true,
+  "rendered_carplay_verification": false,
+  "visual_blocker": "CarPlay Simulator session disconnected; automation input failed with noWindowsAvailable and timed out on reconnect.",
+  "device_foreground_launch": "refused: iPhone locked"
+}

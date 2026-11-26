@@ -70,6 +70,7 @@ function voiceHarness() {
   let stops = 0;
   let stopGate;
   const react = {
+    useSyncExternalStore: (_subscribe, snapshot) => snapshot(),
     useRef: (value) => { const i = cursor++; return slots[i] ??= { current: value }; },
     useState: (value) => { cursor++; return [value, () => {}]; },
     useEffect: (effect, deps) => {
@@ -90,6 +91,7 @@ function voiceHarness() {
     react,
     'expo-speech': speech,
     '@/utils/guidance': guidance,
+    '@/services/carplay/native': { carPlayConnection: { subscribe: () => () => {}, getSnapshot: () => false } },
   });
   const defaults = { enabled: true, paused: false, gpsReady: true, offRoute: false, maneuver: turn, distanceKm: 0.45, speedKph: 50 };
   return {

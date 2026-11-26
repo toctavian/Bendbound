@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { carPlayConnection } from '@/services/carplay/native';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import * as Speech from 'expo-speech';
 import type { NavigationManeuver } from '@/types';
 import { voiceCue } from '@/utils/guidance';
@@ -17,7 +18,8 @@ export function useVoiceGuidance({ enabled, paused, gpsReady, offRoute, maneuver
   const revision = useRef(0);
   const queue = useRef(Promise.resolve());
   const [failed, setFailed] = useState(false);
-  const active = enabled && !paused && gpsReady;
+  const carConnected = useSyncExternalStore(carPlayConnection.subscribe, carPlayConnection.getSnapshot, () => false);
+  const active = enabled && !paused && gpsReady && !carConnected;
   const cue = voiceCue(maneuver, distanceKm, speedKph);
   const key = cue?.key;
   const stage = cue?.stage;

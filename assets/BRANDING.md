@@ -4,9 +4,10 @@
 pin and Bendbound wordmark on black. It is the second of the two final previews
 selected on 4 October 2026, copied unchanged from the image generator output.
 
-The app icon, Android icon, web favicon and Profile footer use this asset.
-Android uses the standard icon instead of placing the full wordmark into an
-adaptive foreground layer, whose safe-area mask would crop the lettering.
+The iOS icon, web favicon and Profile footer use this asset. The Android launcher
+uses the wordmark-free road and pin in `bendbound-android-foreground.png` over a
+full-bleed charcoal background. `bendbound-android-icon.png` provides the same
+artwork for launchers that use the legacy icon.
 The previous artwork is archived as `original-icon.png`, not an active app asset.
 
 The display name is Bendbound; the npm package, Expo slug and sole URL scheme

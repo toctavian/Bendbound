@@ -1,0 +1,17 @@
+// Apply only when running the emulator acceptance test. Give its app and data
+// a separate identity and use the real bundled JS, native modules and recorder.
+gradle.beforeProject { p ->
+  if (p.path == ':app') p.pluginManager.withPlugin('com.android.application') {
+    // Preserve the installable phone APK in app/build when the test task runs.
+    p.layout.buildDirectory.set(p.layout.projectDirectory.dir('build-auto-test'))
+    p.androidComponents.finalizeDsl { dsl ->
+      dsl.testBuildType = 'release'
+      dsl.defaultConfig.testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
+      dsl.buildTypes.release.applicationIdSuffix = '.autotest'
+      dsl.sourceSets.androidTest.java.srcDir(p.rootProject.file('../tests/android-auto/java'))
+    }
+    p.dependencies.add('androidTestImplementation', 'androidx.test:runner:1.6.2')
+    p.dependencies.add('androidTestImplementation', 'androidx.test.ext:junit:1.2.1')
+    p.dependencies.add('androidTestImplementation', 'androidx.car.app:app-testing:1.7.0')
+  }
+}

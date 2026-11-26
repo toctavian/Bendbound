@@ -7,6 +7,9 @@ function harness(account) {
   const room = { id: roomId, title: 'Coastal ride', members: [{ userId: 'verified-user', role: 'owner', displayName: 'Octavian', motorcycleType: 'sports' }] };
   const jsx = (type, props) => ({ type, props });
   const mocks = {
+    '@/hooks/useGroupRide': { useGroupLive: () => ({ room: null, sharing: false, error: '', lastUploadAt: null }) },
+    '@/services/groups/live': { enableGroupSharing: async () => {}, stopGroupSharing: async () => {}, refreshGroupLive: async () => {}, clearGroupLiveRoom: () => {} },
+    '@/services/rideTracking': { ensureBackgroundLocation: async () => {} },
     react: { useEffect() {}, useRef: v => ({ current: v }), useState: initial => { const i = slot++; if (!(i in state)) state[i] = typeof initial === 'function' ? initial() : initial; return [state[i], v => { state[i] = v; }]; } },
     'react/jsx-runtime': { jsx, jsxs: jsx },
     'react-native': { Alert: {}, Share: { share: async value => { calls.push(['share', value]); } }, StyleSheet: { create: x => x }, Text: 'Text', View: 'View' },

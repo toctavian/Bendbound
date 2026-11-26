@@ -17,13 +17,19 @@ are still needed. There is no public TestFlight invitation link in this reposito
 
 Project website: [bendboundapp.com](https://bendboundapp.com). UK routing is
 deployed on AWS; accounts and private group lobbies are in a controlled pilot.
-**Live rider location sharing remains disabled.**
+**Private mobile live location sharing is enabled for approved group accounts.**
+Sharing controls, background GPS publication and peer markers are implemented and
+the backend is activated; physical two-phone/locked-screen acceptance is pending.
 
 ## Built So Far
 
 ### Maps and Planning
 
 - Map-first launch with Map, Tours, and Profile tabs.
+- With location permission already granted and device location services enabled,
+  opening/resuming the app obtains a current position for the initial map centre
+  and place-search bias. Explicit starts and manual map browsing are preserved;
+  startup does not prompt for permission or start background tracking.
 - Expandable destination search with debounced place autocomplete, nearby search
   bias, and exact coordinates from the selected result.
 - Standard trips with no app-imposed stop count limit, and
@@ -39,8 +45,9 @@ deployed on AWS; accounts and private group lobbies are in a controlled pilot.
   Quick destination searches and dropped pins can also be extended from preview.
 - Fast, winding, and twisty preferences; motorway avoidance enabled by default.
 - Road-following geometry from Valhalla motorcycle routing. OSRM driving routing
-  is a fallback only when motorway avoidance is disabled and no self-hosted URL
-  is configured. The [self-hosted Valhalla service](routing/README.md) is deployed
+  is a fallback only when motorway avoidance is disabled and the route uses
+  public routing. Starts outside UK map coverage use public Valhalla, even when
+  a self-hosted URL is configured. The [self-hosted Valhalla service](routing/README.md) is deployed
   at `https://api.bendboundapp.com`, covering England, Wales, Scotland and Northern
   Ireland. Native road sections and shortcuts use a graph-matched SQLite ratings
   overlay. GraphHopper remains a benchmark only. See the
@@ -63,6 +70,18 @@ deployed on AWS; accounts and private group lobbies are in a controlled pilot.
   navigation begins. Saved round trips keep this preview behaviour when reopened.
 
 ### Riding
+
+CarPlay navigation is under local development following Apple entitlement approval.
+The native car interface uses navigation templates and a landscape-adaptive
+MapLibre map sharing the phone's OpenFreeMap style and data. Routes and Search
+are available from the car map; search results lead to a route preview and Start
+ride using the phone's routing preferences. The car has Mute and End controls;
+pause/resume remains a phone control. Sharing group riders also appear as named
+motorcycle markers; group permissions, joining and sharing controls remain on
+the phone. Native group reads use ephemeral access and continue independently of
+phone UI timers, with stale/offline points labelled or hidden.
+See [implementation and acceptance checks](docs/carplay.md); it is not yet a
+verified CarPlay/TestFlight release.
 
 - Compact navigation overlay with GPS speed, heading, road name, available speed
   limit, upcoming maneuver, estimated arrival, and remaining distance.
@@ -120,7 +139,10 @@ deployed on AWS; accounts and private group lobbies are in a controlled pilot.
   controls include rider-name editing, invitations, member roster/refresh and
   host end/member leave. Rooms allow up to 10 approved riders; invitations expire
   within an hour and rooms within 12 hours. Sending a new invite replaces the old one.
-- The lobby API is deployed in **lobby-only mode**. Shared route links are planning
+- The mobile implementation adds host start, explicit Share/Stop, peer motorcycle
+  markers and freshness states. Sharing and recording use the same native GPS
+  task independently; after a process restart sharing requires an explicit new
+  start. The private API supports live sharing with per-rider consent. Shared route links are planning
   links, not immutable group route snapshots. Each rider navigates independently.
 - Session refresh, logout recovery and account-deletion UI/backend foundations
   exist. Full device acceptance of refresh, logout, deletion and group lifecycle
@@ -239,6 +261,11 @@ npm run ios
 npm run android
 ```
 
+Build a standalone ARM64 Android preview with `npm run android:apk -- preview`.
+The preview includes Android Auto navigation. For the car features, emulator
+checks, SSD toolchain, and Metro debug build, see the
+[Android setup and port tracker](docs/android-port.md).
+
 Native builds do not require EAS cloud builds. Maps use MapLibre with
 [OpenFreeMap](https://openfreemap.org/quick_start/) vector tiles on both platforms;
 no Google Maps key is required. The MapLibre Expo config plugin configures the
@@ -325,8 +352,12 @@ uninstalling or changing app identity. Legacy storage migration works within the
 separate app installations or Expo Go project identities.
 
 The app makes direct requests to third-party services. Configuring
-`EXPO_PUBLIC_ROUTING_URL` moves standard and round-trip calculations to your
-service; the other lookups below, including road/speed-limit lookup, remain:
+`EXPO_PUBLIC_ROUTING_URL` moves standard and round-trip calculations starting
+inside UK map coverage to your service. Routes starting outside that coverage
+use public Valhalla directly; all sections of an itinerary use the provider
+selected from its original start. Public round trips validate distance, road
+reuse and any selected directional area locally. The other lookups below,
+including road/speed-limit lookup, remain:
 
 | Service | Purpose | Data sent |
 | --- | --- | --- |
@@ -339,7 +370,7 @@ service; the other lookups below, including road/speed-limit lookup, remain:
 | Waze | Explicit destination handoff | Destination coordinates |
 | Configured route-sharing service | Create/open an explicitly shared planning link | Planned route geometry, stops and instructions |
 | Apple and configured Cognito/auth APIs | Optional pilot sign-in and account/session lifecycle | Authorization proofs and session credentials |
-| Configured group API | Private lobby and membership controls | Authorized room actions, rider name and motorcycle choice; live location publication is disabled |
+| Configured group API | Private lobby and membership controls | Authorized room actions, rider name and motorcycle choice; optional live location publication to authorized group members |
 
 Providers also receive normal network metadata such as the client's IP address.
 The public routing/search/POI endpoints have no availability guarantee for this

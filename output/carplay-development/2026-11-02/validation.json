@@ -1,0 +1,49 @@
+{
+  "signature_valid": true,
+  "app_carplay_navigation": true,
+  "profile_carplay_navigation": true,
+  "binary_sha256": "c6703669eb0c2f49991c59c7e7dc478a7d624e1c08d49836f6858928c43416fe",
+  "javascript_tests_passed": 261,
+  "native_projection_tests_passed": true,
+  "preview_sizes_observed_before_final_update": [
+    [
+      800,
+      480
+    ],
+    [
+      1920,
+      720
+    ]
+  ],
+  "final_camera_visual_verification": true,
+  "final_theme_visual_verification": false,
+  "final_build_installed": true,
+  "remaining_blocker": null,
+  "daytime_template_visual_verification": true,
+  "preview_sizes_observed": [
+    [
+      800,
+      480
+    ],
+    [
+      1920,
+      720
+    ],
+    [
+      748,
+      456
+    ]
+  ],
+  "controls_observed": [
+    "overview",
+    "pause",
+    "resume",
+    "end-dialog",
+    "discard"
+  ],
+  "test_session_active_after_cleanup": false,
+  "test_session_pending_after_cleanup": 0,
+  "night_map_visual_verification": false,
+  "lint_passed": true,
+  "typecheck_passed": true
+}

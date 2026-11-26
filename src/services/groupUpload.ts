@@ -4,7 +4,7 @@ import { newestShareableFix, validGroupFix } from '@/utils/groups/location';
 import type { LocationSample } from '@/utils/groups/location';
 export type SharingLease = { roomId: string; deviceEpoch: string; expiresAt: number };
 export type UploadResult = 'sent' | 'inactive' | 'busy' | 'throttled' | 'no-fresh-fix' | 'failed';
-/** Bounded latest-only transport. Not registered with native GPS until P02/M01. */
+/** Bounded latest-only transport for the shared native GPS consumer. */
 export function createGroupUploader({ now = Date.now, accessToken, send }: {
   now?: () => number;
   accessToken: () => Promise<string>;
@@ -33,6 +33,9 @@ export function createGroupUploader({ now = Date.now, accessToken, send }: {
       if (now() - lastAttempt < GROUP_LIMITS.movingUploadMs) return 'throttled';
       const fix = newestShareableFix(samples, now(), current.deviceEpoch, sequence);
       if (!fix || fix.capturedAt <= lastCapture) return 'no-fresh-fix';
+      // Reserve each sequence/capture before transport. If the server accepts a
+      // request but its response is lost, the next fix must not reuse its number.
+      ++sequence; lastCapture = fix.capturedAt;
       const controller = new AbortController(); activeRequest = controller; lastAttempt = now();
       let onAbort = () => {};
       const aborted = new Promise<UploadResult>((resolve) => {
@@ -46,7 +49,6 @@ export function createGroupUploader({ now = Date.now, accessToken, send }: {
         if (!validGroupFix(fix, now())) return 'no-fresh-fix';
         await send(current, fix, token, controller.signal);
         if (attemptEpoch !== epoch || controller.signal.aborted) return 'inactive';
-        lastCapture = fix.capturedAt; ++sequence;
         return 'sent';
       };
       try { return await Promise.race([publication(), aborted]); }
@@ -59,6 +61,9 @@ export function createGroupUploader({ now = Date.now, accessToken, send }: {
     },
   };
 }
+export class GroupUploadError extends Error {
+  constructor(public readonly status: number, public readonly code: string) { super('Location could not be shared.'); }
+}
 export function createHttpGroupSender(baseUrl: string, request: typeof fetch = fetch) {
   const url = new URL(baseUrl);
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) throw new Error('Group sharing requires a configured HTTPS endpoint.');
@@ -66,9 +71,15 @@ export function createHttpGroupSender(baseUrl: string, request: typeof fetch = f
   return async (lease: SharingLease, fix: GroupFix, token: string, signal: AbortSignal) => {
     // Identity is taken from the bearer token, never a body userId/pilot credential.
     const response = await request(`${base}/v1/rooms/${encodeURIComponent(lease.roomId)}/fix`, {
-      method: 'PUT', signal, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      method: 'PUT', signal, redirect: 'error', cache: 'no-store', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ version: 1, fix }),
     });
-    if (!response.ok) throw new Error('Location could not be shared.');
+    if (!response.ok) {
+      let code = 'UNAVAILABLE';
+      try { const body = await response.json(); if (typeof body?.error === 'string') code = body.error; } catch {}
+      throw new GroupUploadError(response.status, code);
+    }
+    const receipt = await response.json();
+    if (receipt?.version !== 1 || receipt.sequence !== fix.sequence || !Number.isSafeInteger(receipt.receivedAt)) throw new Error('Location acknowledgement is invalid.');
   };
 }

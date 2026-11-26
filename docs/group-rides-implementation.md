@@ -1,11 +1,101 @@
 # Group rides and accounts: current handoff
 
-Updated 2026-10-22. This file replaces the accumulated implementation diary.
+Updated 2026-11-07. This file replaces the accumulated implementation diary.
 It contains the current state, remaining scope and instructions for continuing.
 The [feasibility PDF](../output/pdf/bendbound-group-ride-feasibility-report.pdf)
 is background research; this file governs the next work.
 
+## Android Auto checkpoint · 25 November 2026
+
+The Android Auto preview uses the existing shared location task and recording
+journal. The car can start its own location foreground service when the phone
+Activity is closed. Emulator checks cover the recording path. M01/M02/M03/M05/M07
+still require their existing group and physical-device acceptance. The Android
+account pilot and Android Auto peer markers remain pending. Continue with the
+Android account flow before enabling group access on Android. [Android port
+tracker](android-port.md).
+
 ## Current position
+
+7 November: **Private mobile live sharing is now activated at Octavian's explicit
+request.** The updated app is installed on his paired iPhone. Actual AWS MCP
+reads verified the existing stack, Lambda and room role after the normal
+Bendbound/London browser login succeeded. Reviewed change set
+`mobile-live-sharing-20261107` changed only `LobbyOnly=false` (RoomFunction
+environment plus dependent API integration refresh), with no replacements or
+IAM/storage/code changes. CloudFormation is UPDATE_COMPLETE, room Lambda
+Active/Successful, GROUP_LOBBY_ONLY=false, and its location table is configured.
+The deployed code SHA is unchanged. Anonymous room/start/fix and invalid-bearer
+reads still return 401 UNAUTHORIZED with no-store. No pilot grant was added,
+extended or weakened. Real two-phone and locked-screen acceptance remain pending.
+
+CarPlay follow-up (7 November): read-only peer display implemented. The phone
+hands a short-lived account/room credential to native memory separately from the
+persisted route library. CarPlay uses native authenticated GETs, a calibrated
+server clock, selected motorcycle sprites and named fresh/delayed/offline markers.
+Consent, location permission, joining and sharing controls stay entirely on the
+phone. Native transport has no location upload or consent-control operations.
+Disconnect/account/room changes clear peers; per-connection revision fences reject
+late messages. Tokens and peer coordinates are not saved by CarPlay. Native reads
+continue independently of phone UI timers, with bounded background execution;
+credential refresh remains owned by the phone account manager.
+
+- [x] CarPlay bridge/auth isolation and all 307 app tests, lint/typecheck.
+- [x] Native-only HTTP fixture reads, membership denials, clocks/freshness, consent
+  filtering and stale scene/version fencing, without a React/phone UI.
+- [x] Final signed CarPlay group build and signature verification passed; installed
+  on the paired iPhone. Evidence: `output/group-testing/mobile-live-20261107/carplay-validation.json`.
+- [ ] Real peer visible on CarPlay, including locked phone, expiry, logout/leave/end,
+  network interruption/reconnect and visual review at shipped display sizes.
+
+Local delivery slice P02/M01/M02/M03/M05/M07:
+- [x] Share/Stop controls, host start, and group access during navigation.
+- [x] Shared native GPS task; recording/sharing consumers stop independently.
+- [x] Native background delivery publishes latest fresh fix only. Network work
+  runs outside the recorder queue so Pause/Finish are not blocked by uploads.
+- [x] Secure consent/stop-intent metadata only; no peer coordinates or fix queues
+  are persisted. Offline stop retries without re-enabling sharing. Process restart
+  requires explicit sharing again; old sequences/epochs are not resumed.
+- [x] Named selected-motorcycle peer markers, calibrated clock checks, stale/offline
+  styling and hidden expired points. No peer route snapping or stale animation.
+- [x] Fix upload sequences are reserved before transport; lost responses cannot
+  cause sequence reuse or replay the same capture. Validated acknowledgements,
+  bearer/session checks, no-store and redirect rejection remain in place.
+- [x] Phone follow camera places the rider 80% down the usable map above the footer.
+- [x] Lint/typecheck and 302 app tests pass; 266 focused existing room/location/API
+  backend tests pass. These are local checks, not cloud or locked-screen evidence.
+- [x] Signed local Xcode Release build passed; CocoaPods/workspace restored after
+  prebuild. Signature verified. Final JS rebundle includes the account-change
+  peer-cache repair before installation.
+- [x] Final signed version 1.1.0 (12) installed successfully on the paired iPhone;
+  JS bundle timestamp includes the account-change peer-cache repair. Evidence:
+  `output/group-testing/mobile-live-20261107/validation.json`.
+- [ ] Lower-camera physical visual acceptance. Octavian asked to lower the 72%
+  anchor further; the 80% follow-up build passed checks and is installed.
+- [x] AWS login, configured MCP resource reads, reviewed private change set and
+  verified `LobbyOnly=false` rollout; other existing parameters unchanged.
+- [ ] Physical lobby/identity acceptance, two approved signed-in iPhones, real
+  authenticated fix on the other map, screen lock/reconnect/stop/end/battery proof.
+
+Sources: `src/services/groups/live.ts`, `src/services/locationConsumers.ts`,
+`src/services/rideTracking.ts`, `src/services/groupUpload.ts`, group client/panel,
+`src/hooks/useGroupRide.ts`, `src/utils/groups/peers.ts`, `entry.js`, root/map/drive
+screens and location-purpose strings in `app.json`. Existing local tours and ride
+storage formats are preserved. No TestFlight release/upload has been performed.
+
+Next: use two approved, signed-in iPhones to verify host start → each rider's
+explicit Share my location → newest peer fix on the other map. Verify Stop,
+Pause/Finish independence, offline/reconnect, leave/end, account change and
+30–60 minute screen lock/battery behaviour. Keep P01/P02/P04 and release gates
+pending until that evidence exists. Source implementation and deployment are
+not physical ride proof. Rollback uses the same CloudFormation stack/previous
+template and parameters with only `LobbyOnly=true`; preserve data and pilot rules.
+The configured stdio MCP helper remains in the enrollment script; use Python3.14
+here. Future authentication failures still require the normal Bendbound/London
+login first, followed by an actual resource operation. Never retain sign-in URLs,
+authorization codes, credentials, invite capabilities or rider coordinates.
+
+
 
 22 October machine identity COMPLETE: the 06:00 Mac schedule now uses
 `bendbound-research` via IAM Roles Anywhere and the official MCP. Two fresh
@@ -60,7 +150,8 @@ refresh and subsequent login, bound to the verified subject. A name never become
 the authentication ID or confers approval. Real name auto-delivery still needs device
 acceptance; do not revoke the user's Apple authorization merely to obtain a name.
 
-**The lobby API is deployed; live location sharing remains disabled.** Room stack
+**The private room API is deployed; live sharing was activated on 7 November.**
+The following 20–22 October deployment notes describe the earlier lobby-only state. Room stack
 `bendbound-group-pilot-rooms` UPDATE_COMPLETE, EnableServices=true, LobbyOnly=true.
 Endpoint: `https://9mwgvao1zk.execute-api.eu-west-2.amazonaws.com`.
 Anonymous/invalid-bearer create/read/invite/start401 + no-store verified. Authenticated
@@ -130,7 +221,8 @@ extension was applied in this session.
    approved testers. Do not expose unfinished deletion/lifecycle handlers.
 4. **Validate the route-preview lobby and prove the smallest P02/P04 slice.**
    First test create/invite/join/refresh/end/leave and rider-name persistence on iPhone.
-   Lobby-only mode must stay enabled until the live-sharing acceptance gates pass.
+   The private mobile prototype was activated on 7 November at Octavian’s
+   explicit request; broader release still waits for the acceptance gates.
    Then produce a signed iOS build;
    connect two approved users; publish a recent authenticated fix and display it on
    the other phone. Wire GPS recording/sharing ownership without breaking recording.
@@ -152,7 +244,8 @@ handoff naming the dependency and owner. Do not repeatedly resume the same block
 - [x] Native Apple/Cognito bridge and controlled tester enrollment deployed.
 - [x] Encrypted provider exchange journal/private revocation deployed.
 - [x] Self-deletion hold/outbox, status receipts, account purge and scheduler deployed.
-- [x] Room/point storage and private lobby API deployed; live-sharing operations disabled.
+- [x] Room/point storage and private API deployed; live-sharing operations enabled
+  on 7 November with original authentication/consent/retention controls.
 - [x] Account deletion UI and protected receipt implemented; iOS bundle exported.
 - [x] Private EAS project/profile prepared; credentials/server files excluded.
 - [x] Signed iPhone pilot build finished; IPA signature, bundle identity and native Apple entitlement verified for one registered phone.

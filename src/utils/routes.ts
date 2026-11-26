@@ -117,6 +117,7 @@ type ValhallaResponse = {
         type: number;
         instruction: string;
         verbal_pre_transition_instruction?: string;
+        time?: number;
         street_names?: string[];
         begin_shape_index: number;
         end_shape_index: number;
@@ -143,6 +144,26 @@ type RoadRoute = Pick<DraftRoute, 'route' | 'maneuvers' | 'distanceKm' | 'durati
 // Expo inlines this public URL at bundle time. It must never contain a secret.
 function selfHostedRoutingUrl() {
   return process.env.EXPO_PUBLIC_ROUTING_URL?.trim().replace(/\/+$/, '');
+}
+
+// Match the server's Geofabrik UK extract, including Northern Ireland and islands.
+// Keep in sync with routing/catalogue/service/uk-boundary.json.
+const ukRoutingRings: number[][][] = [[[0.058076,50.10375],[-2.130866,50.04475],[-7.598576,49.4192],[-5.996494,51.88081],[-5.383323,52.45602],[-5.229514,53.30463],[-4.965842,53.73573],[-3.9551,53.81364],[-3.908389,54.24276],[-4.025803,54.47084],[-4.199525,54.53702],[-4.669191,54.47882],[-4.838106,54.43251],[-5.01526,54.42372],[-5.59479,53.88816],[-5.823441,53.86225],[-5.997849,53.94194],[-6.124879,54.03238],[-6.253281,54.09081],[-6.259718,54.09428],[-6.266756,54.10007],[-6.273537,54.10526],[-6.278644,54.10942],[-6.280425,54.11054],[-6.283,54.11151],[-6.28669,54.1118],[-6.290875,54.11226],[-6.292334,54.11162],[-6.293407,54.11014],[-6.296217,54.10901],[-6.300402,54.10856],[-6.308427,54.10636],[-6.309199,54.10075],[-6.317611,54.09062],[-6.327288,54.09289],[-6.337287,54.0944],[-6.336107,54.10578],[-6.33894,54.108],[-6.340227,54.11114],[-6.348467,54.11318],[-6.354604,54.11014],[-6.364174,54.11306],[-6.36662,54.11102],[-6.365719,54.10511],[-6.364689,54.1001],[-6.363595,54.09811],[-6.361953,54.09743],[-6.362114,54.09615],[-6.365794,54.09388],[-6.363702,54.09177],[-6.36147,54.07744],[-6.363359,54.07052],[-6.382628,54.06755],[-6.389065,54.0581],[-6.402369,54.06105],[-6.445027,54.05435],[-6.458931,54.06795],[-6.505966,54.05274],[-6.563301,54.0474],[-6.625443,54.03439],[-6.671448,54.06856],[-6.674023,54.07772],[-6.662007,54.09695],[-6.666126,54.12412],[-6.635056,54.15339],[-6.66853,54.18936],[-6.742172,54.17731],[-6.784229,54.20061],[-6.804657,54.21015],[-6.820965,54.2241],[-6.839848,54.26352],[-6.869717,54.26543],[-6.882248,54.27795],[-6.8783,54.28918],[-6.856156,54.29228],[-6.865597,54.31342],[-6.87521,54.33294],[-6.891003,54.34645],[-6.908341,54.34855],[-6.918984,54.37406],[-6.931687,54.37376],[-6.964131,54.39285],[-6.986962,54.40445],[-7.001038,54.40405],[-7.031422,54.41873],[-7.056656,54.40405],[-7.072621,54.38406],[-7.102318,54.36706],[-7.09734,54.35776],[-7.175789,54.32283],[-7.169609,54.28587],[-7.15519,54.27214],[-7.138539,54.25409],[-7.145405,54.21717],[-7.236557,54.20292],[-7.227631,54.19468],[-7.255097,54.18715],[-7.237759,54.16977],[-7.271233,54.1208],[-7.319126,54.11185],[-7.347622,54.11547],[-7.394657,54.1193],[-7.442894,54.14746],[-7.4786,54.12],[-7.548809,54.1205],[-7.613011,54.14253],[-7.709828,54.20191],[-7.814026,54.1985],[-7.869644,54.21798],[-7.877884,54.28858],[-7.910328,54.29459],[-7.964401,54.30621],[-7.987061,54.33714],[-8.060017,54.36486],[-8.106194,54.40904],[-8.168678,54.4417],[-8.181381,54.46744],[-8.131943,54.47532],[-8.098469,54.48729],[-8.048859,54.49238],[-8.045597,54.51062],[-8.007145,54.55226],[-7.848873,54.53692],[-7.834625,54.55683],[-7.796173,54.5837],[-7.730427,54.60697],[-7.707596,54.61165],[-7.768536,54.61741],[-7.856941,54.63033],[-7.924233,54.67492],[-7.925949,54.70429],[-7.837544,54.73929],[-7.557221,54.7591],[-7.562028,54.81335],[-7.458344,54.87898],[-7.459031,54.93819],[-7.418519,55.00283],[-7.355347,55.05517],[-7.25647,55.07562],[-7.044984,55.17691],[-6.865769,55.23529],[-6.740118,55.4664],[-7.267462,55.84757],[-14.8585,57.58114],[-1.637515,61.13564],[0.243531,61.09084],[0.097816,59.42198],[0.799897,55.79959],[2.641786,51.56216],[0.058076,50.10375]]];
+
+function usesSelfHostedRouting(start: Coordinate) {
+  const { latitude: y, longitude: x } = start;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || Math.abs(y) > 90 || Math.abs(x) > 180) {
+    throw new Error('Choose a valid routing start.');
+  }
+  if (!selfHostedRoutingUrl()) return false;
+  return ukRoutingRings.some(ring => {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [a, b] = ring[i], [c, d] = ring[j];
+      if ((b > y) !== (d > y) && x < (c - a) * (y - b) / (d - b) + a) inside = !inside;
+    }
+    return inside;
+  });
 }
 
 async function requestSelfHosted(path: string, body: unknown, timeoutMs = 15000): Promise<ValhallaResponse> {
@@ -186,6 +207,7 @@ function parseValhallaRoute(payload: ValhallaResponse): RoadRoute | null {
     route.push(...(route.length ? legRoute.slice(1) : legRoute));
     maneuvers.push(...(leg.maneuvers ?? []).map((maneuver) => ({
       type: maneuver.type, instruction: maneuver.instruction,
+      timeSeconds: maneuver.time != null && Number.isFinite(maneuver.time) && maneuver.time >= 0 ? maneuver.time : undefined,
       spokenInstruction: maneuver.verbal_pre_transition_instruction, streetName: maneuver.street_names?.[0],
       beginShapeIndex: maneuver.begin_shape_index + indexOffset, endShapeIndex: maneuver.end_shape_index + indexOffset,
       bearingAfter: maneuver.bearing_after,
@@ -223,12 +245,12 @@ function decodePolyline(encoded: string, precision = 6): Coordinate[] {
   return coordinates;
 }
 
-async function routeWithValhalla(waypoints: Coordinate[], profile: RoutingProfile, options: RoadRoutingOptions): Promise<RoadRoute | null> {
+async function routeWithValhalla(waypoints: Coordinate[], profile: RoutingProfile, options: RoadRoutingOptions, selfHosted: boolean): Promise<RoadRoute | null> {
   const locations = waypoints.map((point, index) => ({
     lat: point.latitude,
     lon: point.longitude,
     type: options.stopAtWaypoints || index === 0 || index === waypoints.length - 1 ? 'break' : 'through',
-    search_cutoff: selfHostedRoutingUrl() ? 200 : index === 0 || index === waypoints.length - 1 ? 35000 : 5000,
+    search_cutoff: selfHosted ? 200 : index === 0 || index === waypoints.length - 1 ? 35000 : 5000,
     ...(index === 0 && options.heading != null ? { heading: options.heading, heading_tolerance: 45 } : {}),
   }));
   const useHighways = options.avoidMotorways === false ? 0.75 : 0.05;
@@ -240,13 +262,13 @@ async function routeWithValhalla(waypoints: Coordinate[], profile: RoutingProfil
         use_highways: useHighways,
         use_tolls: options.avoidMotorways === false ? 0.5 : 0.2,
         use_trails: profile === 'twisty' ? 0.1 : 0,
-        ...(selfHostedRoutingUrl() ? { exclude_highways: options.avoidMotorways !== false, use_trails: 0 } : {}),
+        ...(selfHosted ? { exclude_highways: options.avoidMotorways !== false, use_trails: 0 } : {}),
       },
     },
     shape_format: 'polyline6',
     directions_options: { units: 'kilometers' },
   };
-  if (selfHostedRoutingUrl()) {
+  if (selfHosted) {
     const result = parseValhallaRoute(await requestSelfHosted('route', request));
     if (!result) throw new Error('Your routing service returned an invalid road route.');
     return result;
@@ -299,6 +321,7 @@ async function routeWithOsrm(waypoints: Coordinate[], stopAtWaypoints = false): 
 export async function snapDraftToRoads(draft: DraftRoute, options: RoadRoutingOptions = {}): Promise<DraftRoute & { roadDistanceKm?: number }> {
   const waypoints = draft.stops?.length ? [draft.route[0], ...draft.stops] : draft.route.slice(0, 10);
   if (waypoints.length < 2) return draft;
+  const selfHosted = usesSelfHostedRouting(waypoints[0]);
   const route: Coordinate[] = [];
   const maneuvers: NavigationManeuver[] = [];
   let roadDistanceKm = 0;
@@ -310,7 +333,7 @@ export async function snapDraftToRoads(draft: DraftRoute, options: RoadRoutingOp
     const section = waypoints.slice(offset, offset + 10);
     const motorcycleRoute = await routeWithValhalla(section, draft.profile, {
       ...options, heading: offset === 0 ? options.heading : undefined, stopAtWaypoints: !!draft.stops?.length,
-    });
+    }, selfHosted);
     const routed = motorcycleRoute ?? (options.avoidMotorways === false ? await routeWithOsrm(section, !!draft.stops?.length) : null);
     if (!routed) throw new Error('A road-following route could not be calculated. Check your connection and try again.');
     const previousEnd = route[route.length - 1];
@@ -485,7 +508,7 @@ export async function calculateRoundTrip(
   options: RoadRoutingOptions = {},
 ): Promise<DraftRoute> {
   if (!Number.isFinite(targetKm) || targetKm <= 0) throw new Error('Choose a positive round-trip distance.');
-  if (selfHostedRoutingUrl()) {
+  if (usesSelfHostedRouting(center)) {
     const payload = await requestSelfHosted('round-trip', {
       center: { latitude: center.latitude, longitude: center.longitude }, targetKm, direction, profile, avoidMotorways: options.avoidMotorways !== false,
       ...(options.coneAngleDegrees !== undefined ? { coneAngleDegrees: options.coneAngleDegrees } : options.radiusKm !== undefined ? { radiusKm: options.radiusKm } : {}),
@@ -499,7 +522,28 @@ export async function calculateRoundTrip(
     return { ...routed, profile, curves: Math.round(routed.distanceKm * (profile === 'twisty' ? 1.05 : profile === 'winding' ? 0.75 : 0.35)),
       roundTrip: true, title: `${routed.distanceKm} km round trip` };
   }
-  if (options.radiusKm !== undefined || options.coneAngleDegrees !== undefined) throw new Error('Directional area planning requires the Bendbound routing server.');
+  const radiusKm = options.coneAngleDegrees !== undefined ? Math.max(5, Math.min(100, targetKm / 2)) : options.radiusKm;
+  const opening = options.coneAngleDegrees ?? 120;
+  if (radiusKm !== undefined && (!Number.isFinite(radiusKm) || radiusKm < 5 || radiusKm > 100
+    || !Number.isFinite(opening) || opening < 10 || opening > 180)) {
+    throw new Error('Choose a cone radius between 5 and 100 km and an angle between 10 and 180 degrees.');
+  }
+  // The public API only routes waypoints. Constrain candidates and validate every
+  // returned vertex against the selected area, with the server's 1–5 km buffer.
+  const insideArea = (point: Coordinate) => {
+    if (radiusKm === undefined) return true;
+    const radians = Math.PI / 180;
+    const x = (point.longitude - center.longitude) * Math.cos(center.latitude * radians) * earthRadiusKm * radians;
+    const y = (point.latitude - center.latitude) * earthRadiusKm * radians;
+    const angle = Math.atan2(x, y) / radians;
+    const delta = Math.abs(((angle - direction) % 360 + 540) % 360 - 180);
+    const distance = Math.hypot(x, y);
+    const buffer = Math.max(1, Math.min(5, radiusKm * 0.15));
+    if (delta <= opening / 2) return distance <= radiusKm + buffer;
+    const offset = (delta - opening / 2) * radians;
+    const along = Math.max(0, Math.min(radiusKm, distance * Math.cos(offset)));
+    return Math.hypot(distance * Math.sin(offset), distance * Math.cos(offset) - along) <= buffer;
+  };
   // Broaden and rotate the loop; omit scenic stops on later attempts because a
   // scenic stop on a dead-end road would force an out-and-back section.
   const attempts = [
@@ -517,7 +561,14 @@ export async function calculateRoundTrip(
     try {
       // Once resizing, avoid snapping back to scenic stops at the old radius.
       const stops = attempt.scenic && loopSizeKm === targetKm ? pois : [];
-      const draft = buildRoundTrip(center, loopSizeKm, direction + attempt.rotation, profile, stops, attempt.variant);
+      const candidateKm = radiusKm === undefined ? loopSizeKm : Math.min(loopSizeKm, radiusKm * 3.5);
+      const draft = buildRoundTrip(center, candidateKm, direction + (radiusKm === undefined ? attempt.rotation : 0), profile, stops, attempt.variant);
+      if (radiusKm !== undefined) {
+        const spread = Math.min(opening * 0.45, 34 + attempt.variant * 10);
+        const depth = Math.min(radiusKm * 0.9, candidateKm / 3.5);
+        draft.route = [center, pointAtBearing(center, depth * (attempt.variant ? 0.76 : 0.62), direction - spread),
+          pointAtBearing(center, depth, direction), pointAtBearing(center, depth * (attempt.variant ? 0.76 : 0.62), direction + spread), center];
+      }
       const routed = await snapDraftToRoads(draft, { ...options, heading: direction });
       routedAny = true;
       // Use the provider's unrounded road length, not the waypoint estimate or
@@ -530,7 +581,9 @@ export async function calculateRoundTrip(
         loopSizeKm *= Math.max(0.5, Math.min(1.5, targetKm / actualKm));
         continue;
       }
-      if (roundTripRoadUse(routed.route).valid) return { ...routed, roundTrip: true, title: `${routed.distanceKm} km round trip` };
+      if (routed.route.every(insideArea) && distanceBetween(routed.route[0], center) <= 0.2
+        && distanceBetween(routed.route[0], routed.route[routed.route.length - 1]) < 0.02
+        && roundTripRoadUse(routed.route).valid) return { ...routed, roundTrip: true, title: `${routed.distanceKm} km round trip` };
     } catch (error) {
       lastError = error;
     }

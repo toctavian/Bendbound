@@ -35,7 +35,7 @@ command = "python3 - <<'BEND_BOUND_POI_DEPLOY'\n" + remote + '\nBEND_BOUND_POI_D
 params = {'InstanceIds': ['i-0c392dc16f7c9d857'], 'DocumentName': 'AWS-RunShellScript',
           'Comment': 'Deploy tested POI and fuel synchronization service with rollback', 'Parameters': {'commands': [command]}, 'TimeoutSeconds': 180}
 script = "command = await call_boto3(service_name='ssm',operation_name='SendCommand',region_name='eu-west-2',params=" + repr(params) + ")\nresult={'commandId':command['Command']['CommandId']}\nresult\n"
-Path('/tmp/roams-poi-deploy-send.py').write_text(script)
-Path('/tmp/roams-poi-release.json').write_text(json.dumps({'release': release, 'sha256': digest,
+Path('/tmp/bendbound-poi-deploy-send.py').write_text(script)
+Path('/tmp/bendbound-poi-release.json').write_text(json.dumps({'release': release, 'sha256': digest,
     'files': {path: hashlib.sha256((root/path).read_bytes()).hexdigest() for path in files.values()}}))
 print('Prepared reviewed release:', digest[:12], '; AWS command bytes:', len(command))

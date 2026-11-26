@@ -13,8 +13,16 @@ test('Bendbound branding uses the approved artwork and only the new project iden
   assert.equal(expo.slug, 'bendbound');
   assert.equal(expo.scheme, 'bendbound');
   assert.equal(expo.icon, './assets/bendbound-logo.png');
-  assert.equal(expo.android.icon, expo.icon);
-  assert.equal(expo.android.adaptiveIcon, undefined);
+  assert.equal(expo.android.icon, './assets/bendbound-android-icon.png');
+  assert.deepEqual(expo.android.adaptiveIcon, {
+    foregroundImage: './assets/bendbound-android-foreground.png',
+    backgroundColor: '#17181B',
+  });
+  for (const file of [expo.android.icon, expo.android.adaptiveIcon.foregroundImage]) {
+    const icon = readFileSync(path.join(root, file));
+    assert.equal(icon.subarray(1, 4).toString(), 'PNG');
+    assert.equal(icon.readUInt32BE(16), icon.readUInt32BE(20));
+  }
   assert.equal(expo.web.favicon, expo.icon);
   const permission = expo.plugins.find((plugin) => Array.isArray(plugin) && plugin[0] === 'expo-location')[1];
   assert.match(permission.locationWhenInUsePermission, /Allow Bendbound/);

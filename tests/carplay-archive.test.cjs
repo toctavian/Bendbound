@@ -1,0 +1,25 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const script = path.resolve('modules/bendbound-carplay/ios/deduplicate-maplibre-signature.sh');
+test('archive signature deduplication retains the phone receipt and unrelated files', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'carplay archive '));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const car = path.join(root, 'BendboundCarPlay'), phone = path.join(root, 'MapLibreReactNative');
+  fs.mkdirSync(car); fs.mkdirSync(phone);
+  const name = 'MapLibre.xcframework-ios.signature';
+  for (const dir of [car, phone]) fs.writeFileSync(path.join(dir, name), 'same upstream receipt');
+  fs.writeFileSync(path.join(car, 'Other.signature'), 'keep');
+  const run = (action, dir = car) => spawnSync('/bin/sh', [script], { env: { ...process.env, ACTION: action, CONFIGURATION_BUILD_DIR: dir } });
+  assert.equal(run('build').status, 0);
+  assert.equal(fs.existsSync(path.join(car, name)), true);
+  assert.equal(run('install', phone).status, 1);
+  assert.equal(run('install').status, 0);
+  assert.equal(run('install').status, 0, 'repeat archive cleanup is harmless');
+  assert.equal(fs.existsSync(path.join(car, name)), false);
+  assert.equal(fs.readFileSync(path.join(phone, name), 'utf8'), 'same upstream receipt');
+  assert.equal(fs.readFileSync(path.join(car, 'Other.signature'), 'utf8'), 'keep');
+});

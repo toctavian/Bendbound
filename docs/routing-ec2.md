@@ -114,7 +114,7 @@ sudo systemctl enable --now docker
 mkdir -p ~/bendbound/routing
 ```
 
-From your Mac, in the roams repository (replace the key and hostname):
+From your Mac, in the Bendbound repository (replace the key and hostname):
 
 ```sh
 rsync -av --exclude '.data' --exclude '.tools' --exclude 'results' \
@@ -177,7 +177,7 @@ The shared pilot token is extractable from the app bundle. It limits casual
 access, but is not individual user authentication. Replace it with user
 authentication for a broader production rollout. No AWS credentials enter the app.
 
-On this Mac, the ignored `roams/.env` is already configured. The required values
+On this Mac, the ignored `Bendbound/.env` is already configured. The required values
 for a new build are:
 
 ```dotenv

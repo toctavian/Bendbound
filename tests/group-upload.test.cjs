@@ -47,11 +47,12 @@ test('expiry and failed requests never enqueue historic coordinates or duplicate
 test('HTTP sender uses individual bearer identity and sends no body userId or pilot token', async () => {
   let received;
   assert.throws(() => createHttpGroupSender('http://example.test'), /HTTPS/);
-  const send = createHttpGroupSender('https://groups.example.test', async (url, options) => { received = { url, options }; return { ok: true }; });
-  await send(lease, { synthetic: true }, 'synthetic-account-token', new AbortController().signal);
+  const send = createHttpGroupSender('https://groups.example.test', async (url, options) => { received = { url, options }; return { ok: true, json: async () => ({ version: 1, sequence: 0, receivedAt: 1000 }) }; });
+  await send(lease, { synthetic: true, sequence: 0 }, 'synthetic-account-token', new AbortController().signal);
   assert.equal(received.url, 'https://groups.example.test/v1/rooms/synthetic-room-123/fix');
   assert.equal(received.options.headers.Authorization, 'Bearer synthetic-account-token');
-  assert.deepEqual(JSON.parse(received.options.body), { version: 1, fix: { synthetic: true } });
+  assert.deepEqual(JSON.parse(received.options.body), { version: 1, fix: { synthetic: true, sequence: 0 } });
+  assert.equal(received.options.redirect, 'error'); assert.equal(received.options.cache, 'no-store');
 });
 
 test('stop releases a callback even if token refresh never resolves', async () => {
@@ -64,4 +65,18 @@ test('a fix that ages out during token refresh is not published', async () => {
   const uploader = createGroupUploader({ now: () => now, accessToken: async () => { now += 10_000; return 'synthetic'; }, send: async () => assert.fail('old fix sent') });
   uploader.start(lease);
   assert.equal(await uploader.upload([sample(now - 14_000)]), 'no-fresh-fix');
+});
+
+test('a lost upload response cannot cause sequence reuse or replay the same capture', async () => {
+  let now = 1000000; const sent = [];
+  const uploader = createGroupUploader({ now: () => now, accessToken: async () => 'proof', send: async (_, fix) => {
+    sent.push(fix); if (sent.length === 1) throw new Error('Server accepted but response was lost');
+  } });
+  uploader.start(lease);
+  assert.equal(await uploader.upload([sample(now)]), 'failed');
+  now += 5000;
+  assert.equal(await uploader.upload([sample(now - 5000)]), 'no-fresh-fix');
+  assert.equal(await uploader.upload([sample(now)]), 'sent');
+  assert.deepEqual(sent.map(fix => fix.sequence), [0, 1]);
+  assert.ok(sent[1].capturedAt > sent[0].capturedAt);
 });

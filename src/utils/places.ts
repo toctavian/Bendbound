@@ -45,7 +45,10 @@ export async function fetchPlaceSuggestions(query: string, center: Coordinate, s
       url.searchParams.set('lat', center.latitude.toFixed(2));
       url.searchParams.set('lon', center.longitude.toFixed(2));
     }
-    const response = await fetch(url.toString(), { signal: controller.signal });
+    const response = await fetch(url.toString(), {
+      headers: { 'User-Agent': 'Bendbound/1.1 (https://bendboundapp.com)' },
+      signal: controller.signal,
+    });
     if (!response.ok) throw new Error(`Place search returned ${response.status}.`);
     return parsePlaceSuggestions(await response.json());
   } finally {

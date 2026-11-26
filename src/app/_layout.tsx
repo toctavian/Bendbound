@@ -1,11 +1,25 @@
+import { useGroupRideSync } from '@/hooks/useGroupRide';
+import { useCarPlay } from '@/hooks/useCarPlay';
 import { useAccountSignOutRecovery } from '@/hooks/useAccountSignOutRecovery';
 import { useActiveRideKeepAwake } from '@/hooks/useActiveRideKeepAwake';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { AppProvider } from '@/state/AppProvider';
 import { colors, tabBarStyle } from '@/theme';
+
+function CarPlaySync() {
+  useCarPlay();
+  return null;
+}
+
+function VehicleSync() {
+  useGroupRideSync();
+  if (Platform.OS === 'ios') return <CarPlaySync />;
+  return null;
+}
 
 export default function RootLayout() {
   useActiveRideKeepAwake();
@@ -13,6 +27,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AppProvider>
+        <VehicleSync />
         <StatusBar style="light" />
         <Tabs
           screenOptions={{

@@ -1,0 +1,17 @@
+{
+  "signature_valid": true,
+  "bundle_id": "com.octavian.bendbound",
+  "app_carplay_navigation": true,
+  "profile_carplay_navigation": true,
+  "development_profile": true,
+  "profile_expires": "2027-11-01 22:42:10",
+  "app_and_profile_team_match": true,
+  "physical_install_succeeded": true,
+  "physical_launch_succeeded": true,
+  "physical_process_still_running": true,
+  "carplay_display_connected": true,
+  "transport_at_check": "wired",
+  "binary_sha256": "f274497302a0feb487b3dbefb55ce33dd3859fa5b9765bf4607a1af816fa6830",
+  "standard_route_list_and_preview_rendered": true,
+  "map_inset_fix_visual_check_pending": true
+}

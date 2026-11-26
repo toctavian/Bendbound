@@ -1,0 +1,13 @@
+{
+  "carplay_tests_passed": 33,
+  "lint_passed": true,
+  "typecheck_passed": true,
+  "ios_prebuild_passed": true,
+  "repeat_ios_prebuild_passed": true,
+  "unsigned_release_device_build_passed": true,
+  "built_dashboard_scene_verified": true,
+  "signed": false,
+  "installed": false,
+  "uploaded": false,
+  "head_unit_acceptance": "pending"
+}

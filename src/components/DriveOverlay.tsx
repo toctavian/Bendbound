@@ -33,6 +33,7 @@ type Props = {
   onFinish: () => void;
   following: boolean;
   onRecenter: () => void;
+  onGroup?: () => void;
 };
 
 function turnIcon(maneuver?: NavigationManeuver): IconName {
@@ -78,9 +79,10 @@ export function DriveOverlay(props: Props) {
         </View>
       ) : null}
 
-      {!props.following ? (
+      {props.onGroup || !props.following ? (
         <View style={[styles.recenter, { bottom: footerHeight + 80 }]}>
-          <IconButton icon="locate" label="Recenter on my location" onPress={props.onRecenter} />
+          {props.onGroup ? <IconButton icon="people-outline" label="Group ride and location sharing" onPress={props.onGroup} /> : null}
+          {!props.following ? <IconButton icon="locate" label="Recenter on my location" onPress={props.onRecenter} /> : null}
         </View>
       ) : null}
 
@@ -131,7 +133,7 @@ const styles = StyleSheet.create({
   turnDistance: { color: colors.white, fontSize: 22, fontWeight: '900', lineHeight: 26 },
   instruction: { color: colors.white, fontSize: 13, lineHeight: 17, marginTop: 2 },
   instruments: { position: 'absolute', right: 10, alignItems: 'center', flexDirection: 'row', gap: 8 },
-  recenter: { position: 'absolute', left: 10 },
+  recenter: { position: 'absolute', left: 10, gap: 8 },
   speed: { backgroundColor: colors.charcoal, borderRadius: 30, height: 60, width: 60, alignItems: 'center', justifyContent: 'center' },
   speedOver: { backgroundColor: colors.route },
   speedValue: { color: colors.white, fontSize: 25, fontWeight: '900', lineHeight: 29 },

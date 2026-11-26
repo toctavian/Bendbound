@@ -1,0 +1,14 @@
+{
+  "signed_device_release_build": true,
+  "signature_valid": true,
+  "binary_sha256": "53dac35e1303dd06aecc7ec0c193f8ec290cb1f0920d4db08f80727c36de5d4c",
+  "javascript_tests_passed": 284,
+  "lint_passed": true,
+  "typecheck_passed": true,
+  "native_geometry_cache_search_protocol_checks_passed": true,
+  "device_installed": true,
+  "device_foreground_launch": true,
+  "rendered_carplay_verification": false,
+  "visual_blocker": "CarPlay Simulator computer-control calls timed out at app discovery.",
+  "uploaded": false
+}

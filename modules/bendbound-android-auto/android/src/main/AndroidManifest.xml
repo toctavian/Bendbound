@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="androidx.car.app.NAVIGATION_TEMPLATES" />
+  <uses-permission android:name="androidx.car.app.ACCESS_SURFACE" />
+  <application>
+    <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/bendbound_automotive_app" />
+    <meta-data android:name="androidx.car.app.minCarApiLevel" android:value="2" />
+    <service android:name=".RideForegroundService" android:exported="false" android:foregroundServiceType="location" />
+    <service android:name=".BendboundCarService" android:exported="true">
+      <intent-filter>
+        <action android:name="androidx.car.app.CarAppService" />
+        <category android:name="androidx.car.app.category.NAVIGATION" />
+        <category android:name="androidx.car.app.category.FEATURE_CLUSTER" />
+      </intent-filter>
+    </service>
+  </application>
+</manifest>
