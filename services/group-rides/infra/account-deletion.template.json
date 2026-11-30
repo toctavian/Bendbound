@@ -277,7 +277,7 @@
         "FunctionName": {
           "Fn::Sub": "${ResourcePrefix}-account-deletion-api"
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Handler": "src/accountDeletionLambda.handler",
         "Role": {
           "Fn::GetAtt": [
@@ -615,7 +615,7 @@
         "FunctionName": {
           "Fn::Sub": "${ResourcePrefix}-account-deletion-worker"
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Handler": "src/accountDeletionWorkerLambda.handler",
         "Role": {
           "Fn::GetAtt": [

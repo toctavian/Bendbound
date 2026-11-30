@@ -507,7 +507,7 @@
         "FunctionName": {
           "Fn::Sub": "${ResourcePrefix}-native-apple"
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Handler": "src/nativeAppleLambda.handler",
         "Role": {
           "Fn::GetAtt": [
@@ -574,7 +574,7 @@
         "FunctionName": {
           "Fn::Sub": "${ResourcePrefix}-native-apple-triggers"
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Handler": "src/nativeAppleTriggerLambda.handler",
         "Role": {
           "Fn::GetAtt": [
@@ -1037,7 +1037,7 @@
         "FunctionName": {
           "Fn::Sub": "${ResourcePrefix}-apple-provider-cleanup"
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Handler": "src/appleProviderCleanupLambda.handler",
         "Role": {
           "Fn::GetAtt": [

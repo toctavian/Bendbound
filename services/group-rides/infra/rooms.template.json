@@ -404,7 +404,7 @@
         "FunctionName": {
           "Fn::Sub": "${ResourcePrefix}-rooms"
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Handler": "src/roomLambda.handler",
         "Architectures": [
           "arm64"
@@ -464,7 +464,7 @@
         "FunctionName": {
           "Fn::Sub": "${ResourcePrefix}-point-cleanup"
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Handler": "src/locationCleanupLambda.handler",
         "Architectures": [
           "arm64"
@@ -1275,7 +1275,7 @@
         "FunctionName": {
           "Fn::Sub": "${ResourcePrefix}-room-cleanup"
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Handler": "src/roomCleanupLambda.handler",
         "Architectures": [
           "arm64"

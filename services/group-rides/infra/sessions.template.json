@@ -192,7 +192,7 @@
         "FunctionName": {
           "Fn::Sub": "${ResourcePrefix}-sessions"
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Handler": "src/sessionLambda.handler",
         "Architectures": [
           "arm64"

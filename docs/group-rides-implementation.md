@@ -5,6 +5,12 @@ It contains the current state, remaining scope and instructions for continuing.
 The [feasibility PDF](../output/pdf/bendbound-group-ride-feasibility-report.pdf)
 is background research; this file governs the next work.
 
+## Lambda runtime maintenance · 30 November 2026
+
+- [x] Migrated nine London pilot functions to Node.js 24 across the account-deletion, rooms, sessions and native-apple CloudFormation stacks. All four reached `UPDATE_COMPLETE`. Each function reported `Active` and `Successful`, with its original code hash. Final regional inventory, including published versions, found zero Node.js 22 functions.
+- [x] All 2,204 group-service tests passed on Node.js 24.22.3. App lint and typecheck passed. Before and after each stack update, anonymous session and room checks returned HTTP 401, and empty Apple exchange and deletion-status requests returned HTTP 400.
+- The existing signed-in, two-device ride acceptance remains pending. This maintenance run did not exercise a real Apple login or delete a live account.
+
 ## Android Auto checkpoint · 25 November 2026
 
 The Android Auto preview uses the existing shared location task and recording
