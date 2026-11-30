@@ -10,8 +10,8 @@
     {
       "path": "/",
       "status": 200,
-      "bytes": 11148,
-      "sha256": "72f7615c10c6262c2c9ac9a42d3b9fdd7d34ee3dcf5612234c34423693d4aca7"
+      "bytes": 11254,
+      "sha256": "3dff6360872ec46001636ae0392ecd222b57bcbcaacc0ecba93956fa81225788"
     },
     {
       "path": "/styles.css",
@@ -64,8 +64,8 @@
     {
       "path": "/index.md",
       "status": 200,
-      "bytes": 2061,
-      "sha256": "c5dc80428ba6505277d8dfa7169817faf0d116c5aeca42005fe0a6821094e5d9"
+      "bytes": 2201,
+      "sha256": "670312c5c32d180966e4e33e55dd4ba37f084e689c79e5d7518d7439ce2b9b5d"
     },
     {
       "path": "/robots.txt",

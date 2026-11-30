@@ -4,8 +4,8 @@
   "stackName": "bendbound-website",
   "stackId": "arn:aws:cloudformation:eu-west-2:843872332156:stack/bendbound-website/78fedc20-cca3-11f1-9f8a-06ffdfdc38d9",
   "artifactBucket": "bendbound-website-artifacts-843872332156-eu-west-2",
-  "artifactKey": "releases/1fc464839338052280271a68381f97ae596af39e5366fd5f4dd69a62291f319d/website.zip",
-  "artifactSha256": "1fc464839338052280271a68381f97ae596af39e5366fd5f4dd69a62291f319d",
+  "artifactKey": "releases/b046c1d97b35a8c338c151e91bc5205dfe32043bc26be69632fa2cfc21ce26f1/website.zip",
+  "artifactSha256": "b046c1d97b35a8c338c151e91bc5205dfe32043bc26be69632fa2cfc21ce26f1",
   "certificateArn": "arn:aws:acm:us-east-1:843872332156:certificate/725b366d-f0f4-489b-8c7b-150009f0a090",
   "status": "UPDATE_COMPLETE",
   "distributionId": "E12GWLMW2DYJQV",
@@ -33,12 +33,11 @@
       "OutputValue": "E12GWLMW2DYJQV"
     }
   ],
-  "previousArtifactKey": "releases/0c7837a9d867c61428fe2205cf37fc0045252c452e4b544048ee6024c5d8d831/website.zip",
-  "verified": true,
-  "distributionStatus": "Deployed",
-  "invalidationId": "I4DEXJEIFBUS4OVHA8Y8T7DPJQ",
+  "previousArtifactKey": "releases/1fc464839338052280271a68381f97ae596af39e5366fd5f4dd69a62291f319d/website.zip",
+  "invalidationId": "IDEBCK7DXJL2YH229ZHI5OD2D7",
   "invalidationStatus": "Completed",
+  "distributionStatus": "Deployed",
+  "verified": true,
   "verification": "verification.json",
-  "verifiedOn": "2026-10-21",
-  "browserReview": ".taste-skill/live/report.json"
+  "verifiedOn": "2026-11-30"
 }

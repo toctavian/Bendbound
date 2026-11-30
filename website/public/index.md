@@ -19,7 +19,7 @@ Import an existing route as a GPX file. Export recorded tracks to take them with
 
 ## Availability
 
-Bendbound is in early beta for iPhone. Public App Store downloads and TestFlight invitations are not open yet. An Android release is not available. Follow the public GitHub project for development updates. No public download or invitation link is currently published on the website.
+Bendbound is in early beta for iPhone. Public App Store downloads and TestFlight invitations are not open yet. An Android release is not available. [Get launch updates or give feedback](https://docs.google.com/forms/d/e/1FAIpQLSf4TChNiU8XaJTtRIx4spU3qQsOirgNLxghYzEEIdt309dSwQ/viewform). Follow the public GitHub project for development updates. No public download or invitation link is currently published on the website.
 
 ## Screenshots
 

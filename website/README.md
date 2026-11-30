@@ -48,7 +48,7 @@ redirects to the apex. Existing api.bendboundapp.com records are preserved.
 The bootstrap artifact bucket and issued us-east-1 ACM certificate were created
 through MCP; identifiers and artifact hash are in `deployment.json`. The bucket
 blocks public access. The Lambda role only writes its own 14-day CloudWatch logs.
-There is no website database, analytics service, cookie tracking or waitlist.
+The site has no database or analytics service. The Availability button opens a Google Form for launch notifications and rider feedback.
 
 For updates, wait for the stack to complete, then invalidate `/*` on the recorded
 CloudFront distribution through AWS MCP. `deployment.json` records the deployed
